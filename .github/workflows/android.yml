@@ -111,6 +111,10 @@ jobs:
       - name: Prepare release notes
         env:
           GH_TOKEN: ${{ github.token }}
+          # Space-separated GitHub usernames to always credit on the release.
+          # GitHub builds the "Contributors" avatar row from plain @mentions
+          # in the release body, so each name here is appended as @username.
+          EXTRA_CONTRIBUTORS: kiduyu-klaus
         run: |
           git fetch --force --tags
           PREVIOUS_TAG="$(gh release list \
@@ -121,42 +125,47 @@ jobs:
             --json tagName \
             --jq '.[0].tagName // ""')"
 
+          # One bullet per commit: code-formatted short hash, subject, and a
+          # plain @login mention (not a markdown link) so GitHub renders the
+          # Contributors avatars. Bot accounts are not mentioned.
+          FORMAT='
+            ((.author.login // "") | if endswith("[bot]") then "" else . end) as $login |
+            "- [`" + .sha[0:7] + "`](" +
+              "https://github.com/" + $repo + "/commit/" + .sha + ") " +
+              (.commit.message | split("\n")[0]) +
+              (if $login != "" then " @" + $login else "" end) + "  "
+          '
+
           if [ -n "${PREVIOUS_TAG}" ]; then
             gh api --paginate --slurp \
               "repos/${GITHUB_REPOSITORY}/compare/${PREVIOUS_TAG}...${GITHUB_SHA}" \
               > commits.json
 
-            jq -r --arg repo "${GITHUB_REPOSITORY}" '
-              [.[].commits[]] | reverse[] |
-              (.author.login // "") as $login |
-              "* [" + .sha[0:7] + "](" +
-                "https://github.com/" + $repo + "/commit/" + .sha + ") " +
-                (.commit.message | split("\n")[0]) +
-                (if $login != "" then
-                  " [@" + $login + "](https://github.com/" + $login + ")"
-                else "" end)
-            ' commits.json > release-notes.md
+            jq -r --arg repo "${GITHUB_REPOSITORY}" \
+              "[.[].commits[]] | reverse[] | ${FORMAT}" \
+              commits.json > release-notes.md
           else
             # First release: include the complete history up to this build.
             gh api --paginate --slurp \
               "repos/${GITHUB_REPOSITORY}/commits?sha=${GITHUB_SHA}&per_page=100" \
               > commits.json
 
-            jq -r --arg repo "${GITHUB_REPOSITORY}" '
-              [.[].[]] | reverse[] |
-              (.author.login // "") as $login |
-              "* [" + .sha[0:7] + "](" +
-                "https://github.com/" + $repo + "/commit/" + .sha + ") " +
-                (.commit.message | split("\n")[0]) +
-                (if $login != "" then
-                  " [@" + $login + "](https://github.com/" + $login + ")"
-                else "" end)
-            ' commits.json > release-notes.md
+            jq -r --arg repo "${GITHUB_REPOSITORY}" \
+              "[.[].[]] | reverse[] | ${FORMAT}" \
+              commits.json > release-notes.md
           fi
 
           if [ ! -s release-notes.md ]; then
-            echo '* No commit changes since the previous build.' > release-notes.md
+            echo '- No commit changes since the previous build.' > release-notes.md
           fi
+
+          # Make sure the extra contributors are credited. Skip anyone who is
+          # already mentioned by a commit line above.
+          for user in ${EXTRA_CONTRIBUTORS}; do
+            if ! grep -qiE "@${user}([^A-Za-z0-9_-]|$)" release-notes.md; then
+              printf '\nThanks to @%s for contributing.\n' "${user}" >> release-notes.md
+            fi
+          done
 
       - name: Create GitHub release
         env:
@@ -167,7 +176,8 @@ jobs:
             "${{ steps.apk.outputs.path }}" \
             --repo "${GITHUB_REPOSITORY}" \
             --title "Golden Audiobook build ${GITHUB_RUN_NUMBER}" \
-            --notes-file release-notes.md
+            --notes-file release-notes.md \
+            --latest
 
       - name: Summary
         if: always()
