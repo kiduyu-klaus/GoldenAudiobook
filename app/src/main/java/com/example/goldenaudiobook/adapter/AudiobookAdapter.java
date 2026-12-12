@@ -16,6 +16,7 @@ import com.example.goldenaudiobook.databinding.ItemAudiobookCardBinding;
 import com.example.goldenaudiobook.model.Audiobook;
 
 import java.util.List;
+import java.util.Objects;
 
 /**
  * RecyclerView adapter for displaying audiobook cards
@@ -42,8 +43,8 @@ public class AudiobookAdapter extends ListAdapter<Audiobook, AudiobookAdapter.Au
 
                 @Override
                 public boolean areContentsTheSame(@NonNull Audiobook oldItem, @NonNull Audiobook newItem) {
-                    return oldItem.getTitle() != null && oldItem.getTitle().equals(newItem.getTitle()) &&
-                            oldItem.getImageUrl() != null && oldItem.getImageUrl().equals(newItem.getImageUrl());
+                    return Objects.equals(oldItem.getTitle(), newItem.getTitle())
+                            && Objects.equals(oldItem.getImageUrl(), newItem.getImageUrl());
                 }
             };
 
@@ -103,6 +104,7 @@ public class AudiobookAdapter extends ListAdapter<Audiobook, AudiobookAdapter.Au
 
             // Load image with Glide
             String imageUrl = audiobook.getImageUrl();
+            Glide.with(binding.getRoot().getContext()).clear(binding.coverImage);
             if (imageUrl != null && !imageUrl.isEmpty()) {
                 Glide.with(binding.getRoot().getContext())
                         .load(imageUrl)

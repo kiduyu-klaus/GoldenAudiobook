@@ -431,10 +431,7 @@ public class WebDataSource {
             // Parse image from .post-cover img or img attachment
             Element imgElement = post.selectFirst("img");
             if (imgElement != null) {
-                String imageUrl = imgElement.attr("data-src");
-                if (imageUrl.isEmpty()) {
-                    imageUrl = imgElement.attr("src");
-                }
+                String imageUrl = getCardImageUrl(imgElement);
                 audiobook.setImageUrl(removeDimensions(imageUrl));
                 Log.d(TAG, "Author page result image: " + imageUrl);
             }
@@ -550,11 +547,8 @@ public class WebDataSource {
                 audiobook.setImageUrl(imageurlhd);
             } else {
                 //String imageUrl = getHighestResolutionImage(imgElement);
-                String imageUrl = imgElement.attr("data-src");
+                String imageUrl = getCardImageUrl(imgElement);
                 Log.i(TAG, "parseRandomPost imageUrl: " + imageUrl);
-                if (imageUrl.isEmpty()) {
-                    imageUrl = imgElement.attr("src");
-                }
 
                 if (imageUrl.contains("SL500")){
                     Log.i(TAG, "contains SL500: ");
@@ -593,7 +587,7 @@ public class WebDataSource {
                 if (!imageurlhd.isEmpty()) {
                     audiobook.setImageUrl(imageurlhd);
                 } else {
-                    String src = imgElement.attr("data-src");
+                    String src = getCardImageUrl(imgElement);
 
                     if (src.contains("SL500")){
                         Log.i(TAG, "contains SL500: ");
@@ -809,13 +803,33 @@ public class WebDataSource {
             }
         }
 
-        // Fallback to src or data-src if srcset is not available
-        String src = imgElement.attr("data-src");
-        if (src.isEmpty()) {
-            src = imgElement.attr("src");
-        }
+        return getCardImageUrl(imgElement);
+    }
 
-        return src;
+    /**
+     * Extract a usable thumbnail URL from lazy-loaded WordPress image markup.
+     */
+    private String getCardImageUrl(Element imgElement) {
+        String[] attributes = {"data-lazy-src", "data-src", "data-original", "data-srcset", "srcset", "src"};
+        for (String attribute : attributes) {
+            String value = imgElement.attr(attribute).trim();
+            if (value.isEmpty()) {
+                continue;
+            }
+
+            // srcset values contain one or more URL/descriptor pairs.
+            if (attribute.endsWith("srcset")) {
+                value = value.split(",")[0].trim().split("\\s+")[0];
+            }
+
+            if (value.startsWith("data:image/") || value.isEmpty()) {
+                continue;
+            }
+
+            String absoluteUrl = imgElement.absUrl(attribute);
+            return absoluteUrl.isEmpty() ? value : absoluteUrl;
+        }
+        return "";
     }
 
     /**
@@ -1026,11 +1040,7 @@ public class WebDataSource {
             // Parse image from .post-cover img or img attachment
             Element imgElement = post.selectFirst("img");
             if (imgElement != null) {
-                String imageUrl = imgElement.attr("data-src");
-                if (imageUrl.isEmpty()) {
-
-                    imageUrl = imgElement.attr("src");
-                }
+                String imageUrl = getCardImageUrl(imgElement);
                 if (imageUrl.contains("SL500")){
                     Log.i(TAG, "contains SL500: ");
                     audiobook.setImageUrl(removeDimensions(imageUrl));
