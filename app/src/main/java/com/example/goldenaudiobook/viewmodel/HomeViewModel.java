@@ -22,6 +22,7 @@ public class HomeViewModel extends ViewModel {
     private final MutableLiveData<Integer> totalPages = new MutableLiveData<>(1);
     private final MutableLiveData<Boolean> hasNextPage = new MutableLiveData<>(false);
     private final MutableLiveData<Boolean> hasPreviousPage = new MutableLiveData<>(false);
+    private long requestGeneration = 0;
 
     public HomeViewModel() {
         repository = new AudiobookRepository();
@@ -56,12 +57,16 @@ public class HomeViewModel extends ViewModel {
     }
 
     public void loadRandomAudiobooks() {
+        long generation = ++requestGeneration;
         isLoading.setValue(true);
         error.setValue(null);
 
         repository.getRandomAudiobooks(new AudiobookRepository.DataCallback<List<Audiobook>>() {
             @Override
             public void onSuccess(List<Audiobook> data) {
+                if (generation != requestGeneration) {
+                    return;
+                }
                 audiobooks.postValue(data);
                 isLoading.postValue(false);
                 // Update pagination state
@@ -73,6 +78,9 @@ public class HomeViewModel extends ViewModel {
 
             @Override
             public void onError(Exception e) {
+                if (generation != requestGeneration) {
+                    return;
+                }
                 error.postValue(e.getMessage());
                 isLoading.postValue(false);
             }
@@ -83,15 +91,25 @@ public class HomeViewModel extends ViewModel {
      * Load next page of random audiobooks
      */
     public void loadNextPage() {
-        if (Boolean.TRUE.equals(hasNextPage.getValue())) {
+        if (Boolean.TRUE.equals(hasNextPage.getValue())
+                && !Boolean.TRUE.equals(isLoading.getValue())) {
+            long generation = requestGeneration;
+            String nextUrl = repository.getNextHomePageUrl();
+            if (nextUrl == null || nextUrl.isEmpty()) {
+                hasNextPage.setValue(false);
+                return;
+            }
             isLoading.setValue(true);
             error.setValue(null);
 
             repository.getRandomAudiobooksPage(
-                    repository.hasNextHomePage() ? "next" : null,
+                    nextUrl,
                     new AudiobookRepository.DataCallback<List<Audiobook>>() {
                         @Override
                         public void onSuccess(List<Audiobook> data) {
+                            if (generation != requestGeneration) {
+                                return;
+                            }
                             audiobooks.postValue(data);
                             isLoading.postValue(false);
                             // Update pagination state
@@ -103,6 +121,9 @@ public class HomeViewModel extends ViewModel {
 
                         @Override
                         public void onError(Exception e) {
+                            if (generation != requestGeneration) {
+                                return;
+                            }
                             error.postValue(e.getMessage());
                             isLoading.postValue(false);
                         }
@@ -114,33 +135,43 @@ public class HomeViewModel extends ViewModel {
      * Load previous page of random audiobooks
      */
     public void loadPreviousPage() {
-        if (Boolean.TRUE.equals(hasPreviousPage.getValue())) {
+        if (Boolean.TRUE.equals(hasPreviousPage.getValue())
+                && !Boolean.TRUE.equals(isLoading.getValue())) {
+            long generation = requestGeneration;
             isLoading.setValue(true);
             error.setValue(null);
 
             String previousUrl = repository.getPreviousHomePageUrl();
-            if (previousUrl != null) {
-                repository.getRandomAudiobooksPage(
-                        previousUrl,
-                        new AudiobookRepository.DataCallback<List<Audiobook>>() {
-                            @Override
-                            public void onSuccess(List<Audiobook> data) {
-                                audiobooks.postValue(data);
-                                isLoading.postValue(false);
-                                // Update pagination state
-                                currentPage.postValue(repository.getCurrentHomePage());
-                                totalPages.postValue(repository.getTotalHomePages());
-                                hasNextPage.postValue(repository.hasNextHomePage());
-                                hasPreviousPage.postValue(repository.getCurrentHomePage() > 1);
-                            }
-
-                            @Override
-                            public void onError(Exception e) {
-                                error.postValue(e.getMessage());
-                                isLoading.postValue(false);
-                            }
-                        });
+            if (previousUrl == null || previousUrl.isEmpty()) {
+                isLoading.setValue(false);
+                return;
             }
+            repository.getRandomAudiobooksPage(
+                    previousUrl,
+                    new AudiobookRepository.DataCallback<List<Audiobook>>() {
+                        @Override
+                        public void onSuccess(List<Audiobook> data) {
+                            if (generation != requestGeneration) {
+                                return;
+                            }
+                            audiobooks.postValue(data);
+                            isLoading.postValue(false);
+                            // Update pagination state
+                            currentPage.postValue(repository.getCurrentHomePage());
+                            totalPages.postValue(repository.getTotalHomePages());
+                            hasNextPage.postValue(repository.hasNextHomePage());
+                            hasPreviousPage.postValue(repository.getCurrentHomePage() > 1);
+                        }
+
+                        @Override
+                        public void onError(Exception e) {
+                            if (generation != requestGeneration) {
+                                return;
+                            }
+                            error.postValue(e.getMessage());
+                            isLoading.postValue(false);
+                        }
+                    });
         }
     }
 

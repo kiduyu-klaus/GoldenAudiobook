@@ -81,6 +81,13 @@ public class AudiobookRepository {
     }
 
     /**
+     * Get the parsed home page next URL.
+     */
+    public String getNextHomePageUrl() {
+        return webDataSource.getNextPageUrl();
+    }
+
+    /**
      * Get home page previous URL
      */
     public String getPreviousHomePageUrl() {
