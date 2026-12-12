@@ -1,89 +1,181 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.motion.widget.MotionLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/motionLayout"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/splash_background"
-    app:layoutDescription="@xml/splash_scene"
+    android:background="@drawable/bg_splash_gradient"
+    android:clipChildren="false"
+    android:clipToPadding="false"
     tools:context=".ui.SplashActivity">
 
-    <!-- Center Logo with Golden Glow Effect -->
-    <ImageView
-        android:id="@+id/ivLogo"
-        android:layout_width="160dp"
-        android:layout_height="160dp"
-        android:src="@mipmap/ic_launcher"
-        android:contentDescription="@string/app_name"
-        app:tint="@color/gold_primary"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintVertical_bias="0.35" />
-
-    <!-- App Name with Gradient-like Gold Color -->
-    <TextView
-        android:id="@+id/tvAppNamo"
+    <androidx.constraintlayout.widget.Guideline
+        android:id="@+id/logo_top_guideline"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="32dp"
-        android:fontFamily="sans-serif-medium"
-        android:text="@string/app_name"
-        android:textColor="@color/white_text"
-        android:textSize="32sp"
+        android:orientation="horizontal"
+        app:layout_constraintGuide_percent="0.32" />
+
+    <View
+        android:layout_width="320dp"
+        android:layout_height="320dp"
+        android:alpha="0.18"
+        android:background="@drawable/bg_splash_orb_white"
+        android:translationX="120dp"
+        android:translationY="-120dp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <View
+        android:layout_width="380dp"
+        android:layout_height="380dp"
+        android:alpha="0.16"
+        android:background="@drawable/bg_splash_orb_cream"
+        android:translationX="-140dp"
+        android:translationY="160dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent" />
+
+    <FrameLayout
+        android:id="@+id/logo_container"
+        android:layout_width="132dp"
+        android:layout_height="132dp"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/logo_top_guideline">
+
+        <View
+            android:id="@+id/logo_ring_one"
+            android:layout_width="132dp"
+            android:layout_height="132dp"
+            android:background="@drawable/bg_splash_ring" />
+
+        <View
+            android:id="@+id/logo_ring_two"
+            android:layout_width="132dp"
+            android:layout_height="132dp"
+            android:background="@drawable/bg_splash_ring" />
+
+        <FrameLayout
+            android:id="@+id/logo_card"
+            android:layout_width="132dp"
+            android:layout_height="132dp"
+            android:background="@drawable/bg_splash_logo"
+            android:elevation="18dp">
+
+            <ImageView
+                android:layout_width="76dp"
+                android:layout_height="76dp"
+                android:layout_gravity="center"
+                android:contentDescription="@string/app_name"
+                android:src="@drawable/ic_splash_headphones" />
+        </FrameLayout>
+    </FrameLayout>
+
+    <TextView
+        android:id="@+id/tvAppName"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="44dp"
+        android:fontFamily="@font/dm_sans"
+        android:letterSpacing="-0.01"
+        android:text="Kiduyu Audiobooks"
+        android:textColor="#261900"
+        android:textSize="34sp"
         android:textStyle="bold"
-        android:letterSpacing="0.03"
-        android:shadowColor="@color/gold_accent"
-        android:shadowRadius="10"
-        android:shadowDx="0"
-        android:shadowDy="4"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/ivLogo" />
+        app:layout_constraintTop_toBottomOf="@id/logo_container" />
 
-    <!-- Tagline with Accent Color -->
     <TextView
         android:id="@+id/tvTagline"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:alpha="0.85"
-        android:text="@string/splash_tagline"
-        android:textColor="@color/gold_accent"
+        android:layout_marginTop="8dp"
+        android:fontFamily="@font/dm_sans"
+        android:text="Free audiobooks, anywhere"
+        android:textColor="#4A3200"
         android:textSize="16sp"
-        android:fontFamily="sans-serif-light"
-        android:letterSpacing="0.1"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/tvAppName" />
 
-    <!-- Decorative Golden Line -->
-    <View
-        android:id="@+id/goldenLine"
-        android:layout_width="80dp"
-        android:layout_height="3dp"
-        android:layout_marginTop="20dp"
-        android:background="@drawable/gradient_gold_line"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/tvTagline" />
-
-    <!-- Loading Indicator -->
-    <com.google.android.material.progressindicator.CircularProgressIndicator
-        android:id="@+id/progressIndicator"
+    <LinearLayout
+        android:id="@+id/equalizer"
         android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="40dp"
-        android:indeterminate="true"
-        app:indicatorColor="@color/gold_primary"
-        app:indicatorSize="32dp"
-        app:trackThickness="3dp"
-        app:trackColor="@color/gold_primary_alpha"
+        android:layout_height="36dp"
+        android:layout_marginTop="36dp"
+        android:gravity="bottom"
+        android:orientation="horizontal"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/goldenLine" />
+        app:layout_constraintTop_toBottomOf="@id/tvTagline">
 
-</androidx.constraintlayout.motion.widget.MotionLayout>
+        <View android:id="@+id/equalizer_bar_one" android:layout_width="6dp" android:layout_height="36dp" android:layout_marginEnd="6dp" android:background="@drawable/bg_splash_equalizer_bar" android:transformPivotY="36dp" />
+        <View android:id="@+id/equalizer_bar_two" android:layout_width="6dp" android:layout_height="36dp" android:layout_marginEnd="6dp" android:background="@drawable/bg_splash_equalizer_bar" android:transformPivotY="36dp" />
+        <View android:id="@+id/equalizer_bar_three" android:layout_width="6dp" android:layout_height="36dp" android:layout_marginEnd="6dp" android:background="@drawable/bg_splash_equalizer_bar" android:transformPivotY="36dp" />
+        <View android:id="@+id/equalizer_bar_four" android:layout_width="6dp" android:layout_height="36dp" android:layout_marginEnd="6dp" android:background="@drawable/bg_splash_equalizer_bar" android:transformPivotY="36dp" />
+        <View android:id="@+id/equalizer_bar_five" android:layout_width="6dp" android:layout_height="36dp" android:background="@drawable/bg_splash_equalizer_bar" android:transformPivotY="36dp" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/skip_button"
+        android:layout_width="wrap_content"
+        android:layout_height="44dp"
+        android:layout_marginTop="16dp"
+        android:layout_marginEnd="16dp"
+        android:background="@drawable/bg_splash_skip"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center"
+        android:minWidth="64dp"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:text="Skip"
+        android:textColor="#261900"
+        android:textSize="14sp"
+        android:textStyle="bold"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <LinearLayout
+        android:id="@+id/loading_footer"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="48dp"
+        android:layout_marginEnd="48dp"
+        android:layout_marginBottom="72dp"
+        android:orientation="vertical"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent">
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="6dp"
+            android:background="@drawable/bg_splash_progress_track"
+            android:clipToOutline="true">
+            <View
+                android:id="@+id/progress_fill"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:layout_gravity="start"
+                android:background="@drawable/bg_splash_progress_fill"
+                android:scaleX="0"
+                android:transformPivotX="0dp" />
+        </FrameLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:fontFamily="@font/dm_sans"
+            android:gravity="center"
+            android:text="Loading your library…"
+            android:textColor="#4A3200"
+            android:textSize="13sp" />
+    </LinearLayout>
+</androidx.constraintlayout.widget.ConstraintLayout>
