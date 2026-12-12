@@ -7,6 +7,8 @@
     <string name="search">Search</string>
     <string name="library">Library</string>
     <string name="library_empty">Audiobooks you start playing will appear here</string>
+    <string name="import_library">Import backup</string>
+    <string name="export_library">Export backup</string>
     <string name="book_cover">Book Cover</string>
     <string name="loading">Loading...</string>
     <string name="error_loading">Error loading data</string>

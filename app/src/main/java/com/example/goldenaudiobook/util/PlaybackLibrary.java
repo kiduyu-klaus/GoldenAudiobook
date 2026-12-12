@@ -3,6 +3,10 @@ package com.example.goldenaudiobook.util;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+
 import com.example.goldenaudiobook.model.Audiobook;
 
 import org.json.JSONArray;
@@ -102,6 +106,63 @@ public final class PlaybackLibrary {
         return audiobooks;
     }
 
+    /** Returns a portable JSON backup of the playback library. */
+    public static synchronized String exportBackup(Context context) {
+        JSONObject backup = new JSONObject();
+        try {
+            backup.put("format", "golden_audiobook_library");
+            backup.put("version", 1);
+            backup.put("exportedAt", System.currentTimeMillis());
+            backup.put("entries", readEntries(context));
+        } catch (JSONException ignored) {
+            // The keys and values above are always JSON-compatible.
+        }
+        return backup.toString(2);
+    }
+
+    /**
+     * Replaces the current library with a validated backup.
+     * Returns false for malformed or incompatible files.
+     */
+    public static synchronized boolean importBackup(Context context, InputStream inputStream) {
+        if (inputStream == null) return false;
+        try {
+            byte[] bytes = readAllBytes(inputStream);
+            JSONObject backup = new JSONObject(new String(bytes, StandardCharsets.UTF_8));
+            if (!"golden_audiobook_library".equals(backup.optString("format"))) return false;
+            JSONArray sourceEntries = backup.optJSONArray("entries");
+            if (sourceEntries == null) return false;
+
+            JSONArray validEntries = new JSONArray();
+            for (int i = 0; i < sourceEntries.length() && validEntries.length() < MAX_ENTRIES; i++) {
+                JSONObject source = sourceEntries.optJSONObject(i);
+                if (source == null || isBlank(source.optString("url"))) continue;
+                JSONObject entry = new JSONObject();
+                entry.put("url", source.optString("url"));
+                entry.put("title", source.optString("title"));
+                entry.put("author", source.optString("author"));
+                entry.put("imageUrl", source.optString("imageUrl"));
+                entry.put("authorUrl", source.optString("authorUrl"));
+                entry.put("trackIndex", Math.max(0, source.optInt("trackIndex", 0)));
+                entry.put("position", Math.max(0L, source.optLong("position", 0L)));
+                entry.put("duration", Math.max(0L, source.optLong("duration", 0L)));
+                entry.put("isPlaying", source.optBoolean("isPlaying", false));
+                entry.put("lastPlayedAt", Math.max(0L, source.optLong("lastPlayedAt", 0L)));
+                validEntries.put(entry);
+            }
+            writeEntries(context, validEntries);
+            return true;
+        } catch (IOException | JSONException | RuntimeException ignored) {
+            return false;
+        } finally {
+            try {
+                inputStream.close();
+            } catch (IOException ignored) {
+                // Nothing else to do after the import attempt.
+            }
+        }
+    }
+
     public static synchronized Progress getProgress(Context context, String audiobookUrl) {
         if (isBlank(audiobookUrl)) return null;
         JSONArray entries = readEntries(context);
@@ -171,6 +232,16 @@ public final class PlaybackLibrary {
                 .edit()
                 .putString(KEY_ENTRIES, entries.toString())
                 .apply();
+    }
+
+    private static byte[] readAllBytes(InputStream inputStream) throws IOException {
+        java.io.ByteArrayOutputStream output = new java.io.ByteArrayOutputStream();
+        byte[] buffer = new byte[8192];
+        int read;
+        while ((read = inputStream.read(buffer)) != -1) {
+            output.write(buffer, 0, read);
+        }
+        return output.toByteArray();
     }
 
     private static String safe(String value) {
