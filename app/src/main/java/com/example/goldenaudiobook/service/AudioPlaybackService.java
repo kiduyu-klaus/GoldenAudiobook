@@ -15,6 +15,7 @@ import android.util.Log;
 import androidx.annotation.Nullable;
 import androidx.annotation.OptIn;
 import androidx.core.app.NotificationCompat;
+import androidx.core.content.ContextCompat;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
@@ -64,6 +65,7 @@ public class AudioPlaybackService extends Service {
     private ExoPlayer player;
     private MediaSession mediaSession;
     private NotificationHelper notificationHelper;
+    private boolean foregroundServiceStarted;
     private final IBinder binder = new AudioServiceBinder();
     private Audiobook currentAudiobook;
     private int currentTrackIndex = 0;
@@ -86,6 +88,7 @@ public class AudioPlaybackService extends Service {
 
     public void play() {
         if (player != null && player.getMediaItemCount() > 0) {
+            startServiceForPlayback();
             if (player.getPlaybackState() == Player.STATE_IDLE) {
                 player.prepare();
             }
@@ -149,10 +152,6 @@ public class AudioPlaybackService extends Service {
                     Log.d(TAG, "Playback ended");
                 }
 
-                if (playbackState == Player.STATE_READY) {
-                    startForegroundService();
-                }
-
                 // Notify listener
                 notifyPlaybackStateChanged(player.isPlaying());
             }
@@ -162,7 +161,7 @@ public class AudioPlaybackService extends Service {
                 Log.d(TAG, "onIsPlayingChanged: " + isPlaying);
 
                 if (isPlaying) {
-                    startForegroundService();
+                    promoteToForeground();
                     // Start position updates
                     positionUpdateHandler.removeCallbacks(positionUpdateRunnable);
                     positionUpdateHandler.post(positionUpdateRunnable);
@@ -200,6 +199,15 @@ public class AudioPlaybackService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         Log.d(TAG, "onStartCommand: " + (intent != null ? intent.getAction() : "null"));
+
+        // Idle screens only bind to this service. Any explicit start is for playback
+        // or a media control and must be promoted immediately.
+        if (intent != null && ACTION_STOP.equals(intent.getAction())) {
+            handleAction(ACTION_STOP, intent);
+            return START_NOT_STICKY;
+        }
+        foregroundServiceStarted = true;
+        promoteToForeground();
 
         if (intent != null) {
             // Check if this is a resume from saved state
@@ -387,7 +395,7 @@ public class AudioPlaybackService extends Service {
     /**
      * Starts the service as a foreground service with notification
      */
-    private void startForegroundService() {
+    private void promoteToForeground() {
         try {
             // Build a notification and start foreground
             Notification notification = buildNotification();
@@ -401,6 +409,15 @@ public class AudioPlaybackService extends Service {
         } catch (Exception e) {
             Log.e(TAG, "Error starting foreground service", e);
         }
+    }
+
+    /** Starts the service only when the user actually requests audio playback. */
+    private void startServiceForPlayback() {
+        if (foregroundServiceStarted) {
+            return;
+        }
+        foregroundServiceStarted = true;
+        ContextCompat.startForegroundService(this, new Intent(this, AudioPlaybackService.class));
     }
 
     /**
@@ -784,6 +801,7 @@ public class AudioPlaybackService extends Service {
         }
 
         stopForeground(true);
+        foregroundServiceStarted = false;
         stopSelf();
     }
 

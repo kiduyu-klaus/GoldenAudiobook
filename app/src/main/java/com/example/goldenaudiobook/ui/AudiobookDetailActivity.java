@@ -354,9 +354,8 @@ import java.util.List;
     }
 
     private void bindPlaybackService() {
-        // Start the service first to ensure it's running
+        // Bind while idle; AudioPlaybackService is started as foreground only when playing.
         Intent serviceIntent = new Intent(this, AudioPlaybackService.class);
-        ContextCompat.startForegroundService(this, serviceIntent);
 
         // Then bind to it
         bindService(serviceIntent, serviceConnection, Context.BIND_AUTO_CREATE);

@@ -19,7 +19,6 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.util.UnstableApi;
@@ -279,9 +278,8 @@ import com.example.goldenaudiobook.viewmodel.FloatingPlayerViewModel;
     }
 
     private void bindPlaybackService() {
-        // Start the service first to ensure it's running
+        // Bind while idle; AudioPlaybackService is started as foreground only when playing.
         Intent serviceIntent = new Intent(requireContext(), AudioPlaybackService.class);
-        ContextCompat.startForegroundService(requireContext(), serviceIntent);
 
         // Then bind to it
         requireContext().bindService(serviceIntent, serviceConnection, Context.BIND_AUTO_CREATE);
