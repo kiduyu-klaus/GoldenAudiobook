@@ -50,6 +50,7 @@ import com.example.goldenaudiobook.viewmodel.FloatingPlayerViewModel;
     private AudioPlaybackService playbackService;
     private boolean serviceBound = false;
     private AudioTrackAdapter playlistAdapter;
+    private AudioPlaybackService.PlaybackStateListener playbackStateListener;
 
     private final Handler progressHandler = new Handler(Looper.getMainLooper());
     private boolean isUserSeeking = false;
@@ -81,7 +82,7 @@ import com.example.goldenaudiobook.viewmodel.FloatingPlayerViewModel;
                 updatePlayPauseButtons(isPlaying);
 
                 // Add playback state listener to sync with service
-                playbackService.setPlaybackStateListener(new AudioPlaybackService.PlaybackStateListener() {
+                playbackStateListener = new AudioPlaybackService.PlaybackStateListener() {
                     @Override
                     public void onPlaybackStateChanged(boolean isPlaying) {
                         if (getActivity() != null) {
@@ -131,7 +132,8 @@ import com.example.goldenaudiobook.viewmodel.FloatingPlayerViewModel;
                             });
                         }
                     }
-                });
+                };
+                playbackService.addPlaybackStateListener(playbackStateListener);
             }
         }
 
@@ -482,6 +484,9 @@ import com.example.goldenaudiobook.viewmodel.FloatingPlayerViewModel;
     @Override
     public void onDestroy() {
         super.onDestroy();
+        if (playbackService != null) {
+            playbackService.removePlaybackStateListener(playbackStateListener);
+        }
         if (serviceBound) {
             requireContext().unbindService(serviceConnection);
             serviceBound = false;

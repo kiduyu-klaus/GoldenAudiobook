@@ -51,6 +51,7 @@ import java.util.List;
     private boolean isUserSeeking = false;
     private boolean isResumeFromNotification = false;
     private boolean isUpdatingProgress = false;
+    private AudioPlaybackService.PlaybackStateListener playbackStateListener;
 
     private ServiceConnection serviceConnection = new ServiceConnection() {
         @Override
@@ -61,7 +62,7 @@ import java.util.List;
             serviceBound = true;
 
             // Set up playback state listener
-            playbackService.setPlaybackStateListener(new AudioPlaybackService.PlaybackStateListener() {
+            playbackStateListener = new AudioPlaybackService.PlaybackStateListener() {
                 @Override
                 public void onPlaybackStateChanged(boolean isPlaying) {
                     runOnUiThread(() -> {
@@ -107,7 +108,8 @@ import java.util.List;
                         }
                     });
                 }
-            });
+            };
+            playbackService.addPlaybackStateListener(playbackStateListener);
 
             // Immediately update UI with current service state
             updateUIFromService();
@@ -659,7 +661,7 @@ import java.util.List;
                 if (floatingPlayerViewModel != null) {
                     floatingPlayerViewModel.saveState();
                 }
-                playbackService.removePlaybackStateListener();
+                playbackService.removePlaybackStateListener(playbackStateListener);
             }
             unbindService(serviceConnection);
             serviceBound = false;

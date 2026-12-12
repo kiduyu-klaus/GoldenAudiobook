@@ -28,6 +28,8 @@ import com.example.goldenaudiobook.util.NotificationHelper;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.CopyOnWriteArraySet;
 
 /**
  * Foreground service for background audio playback
@@ -65,15 +67,15 @@ public class AudioPlaybackService extends Service {
     private final IBinder binder = new AudioServiceBinder();
     private Audiobook currentAudiobook;
     private int currentTrackIndex = 0;
-    private PlaybackStateListener playbackStateListener;
+    private final Set<PlaybackStateListener> playbackStateListeners = new CopyOnWriteArraySet<>();
     private final Handler positionUpdateHandler = new Handler(Looper.getMainLooper());
     private final Runnable positionUpdateRunnable = new Runnable() {
         @Override
         public void run() {
-            if (player != null && playbackStateListener != null) {
+            if (player != null && !playbackStateListeners.isEmpty()) {
                 long position = player.getCurrentPosition();
                 long duration = player.getDuration();
-                playbackStateListener.onPlaybackPositionChanged(position, duration);
+                notifyPlaybackPositionChanged(position, duration);
             }
             // Continue updating while playing
             if (player != null && player.isPlaying()) {
@@ -149,9 +151,7 @@ public class AudioPlaybackService extends Service {
                 }
 
                 // Notify listener
-                if (playbackStateListener != null) {
-                    playbackStateListener.onPlaybackStateChanged(player.isPlaying());
-                }
+                notifyPlaybackStateChanged(player.isPlaying());
             }
 
             @Override
@@ -167,16 +167,11 @@ public class AudioPlaybackService extends Service {
                     // Stop position updates
                     positionUpdateHandler.removeCallbacks(positionUpdateRunnable);
                     // Final position update
-                    if (playbackStateListener != null) {
-                        playbackStateListener.onPlaybackPositionChanged(
-                                player.getCurrentPosition(), player.getDuration());
-                    }
+                    notifyPlaybackPositionChanged(player.getCurrentPosition(), player.getDuration());
                 }
 
                 // Notify listener
-                if (playbackStateListener != null) {
-                    playbackStateListener.onPlaybackStateChanged(isPlaying);
-                }
+                notifyPlaybackStateChanged(isPlaying);
             }
 
             @Override
@@ -184,18 +179,14 @@ public class AudioPlaybackService extends Service {
                 Log.d(TAG, "Media item transition, reason: " + reason);
                 currentTrackIndex = player.getCurrentMediaItemIndex();
 
-                if (playbackStateListener != null) {
-                    playbackStateListener.onMediaItemTransition(currentTrackIndex);
-                }
+                notifyMediaItemTransition(currentTrackIndex);
             }
 
             @Override
             public void onPlayerError(PlaybackException error) {
                 Log.e(TAG, "Player error: " + error.getMessage());
 
-                if (playbackStateListener != null) {
-                    playbackStateListener.onPlayerError(error.getMessage());
-                }
+                notifyPlayerError(error.getMessage());
             }
         });
 
@@ -386,7 +377,7 @@ public class AudioPlaybackService extends Service {
             player.release();
         }
 
-        playbackStateListener = null;
+        playbackStateListeners.clear();
         super.onDestroy();
     }
 
@@ -654,14 +645,50 @@ public class AudioPlaybackService extends Service {
      * Sets the playback state listener
      */
     public void setPlaybackStateListener(PlaybackStateListener listener) {
-        this.playbackStateListener = listener;
+        if (listener != null) {
+            playbackStateListeners.add(listener);
+        }
+    }
+
+    public void addPlaybackStateListener(PlaybackStateListener listener) {
+        setPlaybackStateListener(listener);
+    }
+
+    public void removePlaybackStateListener(PlaybackStateListener listener) {
+        if (listener != null) {
+            playbackStateListeners.remove(listener);
+        }
     }
 
     /**
      * Removes the playback state listener
      */
     public void removePlaybackStateListener() {
-        this.playbackStateListener = null;
+        playbackStateListeners.clear();
+    }
+
+    private void notifyPlaybackStateChanged(boolean isPlaying) {
+        for (PlaybackStateListener listener : playbackStateListeners) {
+            listener.onPlaybackStateChanged(isPlaying);
+        }
+    }
+
+    private void notifyMediaItemTransition(int currentIndex) {
+        for (PlaybackStateListener listener : playbackStateListeners) {
+            listener.onMediaItemTransition(currentIndex);
+        }
+    }
+
+    private void notifyPlayerError(String error) {
+        for (PlaybackStateListener listener : playbackStateListeners) {
+            listener.onPlayerError(error);
+        }
+    }
+
+    private void notifyPlaybackPositionChanged(long position, long duration) {
+        for (PlaybackStateListener listener : playbackStateListeners) {
+            listener.onPlaybackPositionChanged(position, duration);
+        }
     }
 
     /**
