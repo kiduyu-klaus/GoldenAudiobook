@@ -50,6 +50,7 @@ import java.util.List;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private boolean isUserSeeking = false;
     private boolean isResumeFromNotification = false;
+    private boolean resumeHandled = false;
     private boolean isUpdatingProgress = false;
     private AudioPlaybackService.PlaybackStateListener playbackStateListener;
 
@@ -189,6 +190,9 @@ import java.util.List;
     }
 
     private void handleResumeFromNotification() {
+        if (resumeHandled) {
+            return;
+        }
         Audiobook audiobook = viewModel.getAudiobook().getValue();
         if (audiobook != null && playbackService != null) {
             Integer trackIndex = getIntent().getIntExtra("track_index", 0);
@@ -205,6 +209,7 @@ import java.util.List;
             if (wasPlaying) {
                 playbackService.play();
             }
+            resumeHandled = true;
         }
     }
 
@@ -337,6 +342,9 @@ import java.util.List;
                     int trackIndex = currentIndex != null ? currentIndex : 0;
                     playbackService.loadAudiobook(audiobook, trackIndex);
                     floatingPlayerViewModel.setCurrentTrackIndex(trackIndex);
+                }
+                if (isResumeFromNotification && serviceBound && playbackService != null) {
+                    handleResumeFromNotification();
                 }
             }
         });
