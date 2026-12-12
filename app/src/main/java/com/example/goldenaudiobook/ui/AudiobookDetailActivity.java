@@ -5,7 +5,6 @@ import android.content.Context;
 import android.content.res.ColorStateList;
 import android.content.Intent;
 import android.content.ServiceConnection;
-import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
@@ -31,15 +30,13 @@ import com.example.goldenaudiobook.model.Audiobook;
 import com.example.goldenaudiobook.model.AudioTrack;
 import com.example.goldenaudiobook.service.AudioPlaybackService;
 import com.example.goldenaudiobook.viewmodel.AudiobookDetailViewModel;
-import com.example.goldenaudiobook.viewmodel.FloatingPlayerViewModel;
 import com.google.android.material.chip.Chip;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Activity displaying audiobook details with audio playback
- * Integrates with FloatingPlayerViewModel for persistent playback across activities
+ * Activity displaying audiobook details and controls for the service-owned player.
  */
 @UnstableApi public class AudiobookDetailActivity extends AppCompatActivity implements AudioTrackAdapter.OnTrackClickListener {
 
@@ -47,14 +44,12 @@ import java.util.List;
 
     private ActivityAudiobookDetailBinding binding;
     private AudiobookDetailViewModel viewModel;
-    private FloatingPlayerViewModel floatingPlayerViewModel;
     private AudioTrackAdapter trackAdapter;
     private AudioPlaybackService playbackService;
     private boolean serviceBound = false;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private boolean isUserSeeking = false;
     private boolean isResumeFromNotification = false;
-    private boolean resumeHandled = false;
     private boolean autoPlayFirstTrack = false;
     private boolean isUpdatingProgress = false;
     private boolean destroyed = false;
@@ -76,12 +71,10 @@ import java.util.List;
                     runOnUiThread(() -> {
                         if (destroyed) return;
                         Log.d(TAG, "Playback state changed: isPlaying=" + isPlaying);
-                        updatePlayPauseButton(isPlaying);
-                        viewModel.setPlaying(isPlaying);
-                        floatingPlayerViewModel.setIsPlaying(isPlaying);
+                        syncDetailPlaybackState();
 
                         // Start or stop progress updates based on playing state
-                        if (isPlaying) {
+                        if (isPlaying && isDisplayedAudiobookPlaying()) {
                             startProgressUpdate();
                         }
                     });
@@ -93,10 +86,11 @@ import java.util.List;
                     runOnUiThread(() -> {
                         if (destroyed) return;
                         Log.d(TAG, "Media item transition: index=" + currentIndex);
-                        trackAdapter.setSelectedPosition(currentIndex);
-                        viewModel.setCurrentTrack(currentIndex);
-                        floatingPlayerViewModel.setCurrentTrackIndex(currentIndex);
-                        updatePlayerUI();
+                        if (isDisplayedAudiobookPlaying()) {
+                            trackAdapter.setSelectedPosition(currentIndex);
+                            viewModel.setCurrentTrack(currentIndex);
+                            updatePlayerUI();
+                        }
                     });
                 }
 
@@ -117,7 +111,7 @@ import java.util.List;
                     if (destroyed) return;
                     runOnUiThread(() -> {
                         if (destroyed) return;
-                        if (!isUserSeeking) {
+                        if (!isUserSeeking && isDisplayedAudiobookPlaying()) {
                             updateSeekBar(position, duration);
                             updateTimeDisplay(position, duration);
                         }
@@ -127,22 +121,10 @@ import java.util.List;
             playbackService.addPlaybackStateListener(playbackStateListener);
 
             // Immediately update UI with current service state
-            updateUIFromService();
-
-            // Check if we're resuming from notification click
-            if (isResumeFromNotification) {
-                handleResumeFromNotification();
-            } else {
-                // Load audiobook into service if we have it
-                Audiobook audiobook = viewModel.getAudiobook().getValue();
-                if (audiobook != null) {
-                    Integer currentIndex = viewModel.getCurrentTrackIndex().getValue();
-                    int trackIndex = currentIndex != null ? currentIndex : 0;
-                    playbackService.loadAudiobook(audiobook, trackIndex);
-                    startRequestedTrackIfReady(audiobook);
-                    Log.d(TAG, "Loaded audiobook: " + audiobook.getTitle() + " at track: " + trackIndex);
-                }
-            }
+            syncDetailPlaybackState();
+            Audiobook audiobook = viewModel.getAudiobook().getValue();
+            if (audiobook != null) startRequestedTrackIfReady(audiobook);
+            if (playbackService.isPlaying() && isDisplayedAudiobookPlaying()) startProgressUpdate();
         }
 
         @Override
@@ -162,11 +144,6 @@ import java.util.List;
 
         viewModel = new ViewModelProvider(this).get(AudiobookDetailViewModel.class);
 
-        // Initialize FloatingPlayerViewModel (shared across activities)
-        floatingPlayerViewModel = new ViewModelProvider(this,
-                new FloatingPlayerViewModel.Factory(getApplication()))
-                .get(FloatingPlayerViewModel.class);
-
         // Check if this is a notification click resume
         isResumeFromNotification = getIntent().getBooleanExtra("resume_from_notification", false);
         autoPlayFirstTrack = getIntent().getBooleanExtra("autoplay_first_track", false);
@@ -185,23 +162,22 @@ import java.util.List;
         if (url != null) {
             viewModel.loadAudiobookDetails(url);
 
-            // Check if we should restore playback position for this audiobook
-            if (!isResumeFromNotification && floatingPlayerViewModel.hasSavedState()) {
-                String savedUrl = getIntent().getStringExtra("audiobook_url");
-                if (savedUrl != null && floatingPlayerViewModel.getCurrentAudiobook().getValue() != null) {
-                    Audiobook savedBook = floatingPlayerViewModel.getCurrentAudiobook().getValue();
-                    if (savedBook != null && savedUrl.equals(savedBook.getUrl())) {
-                        // Will restore position after service is bound and audiobook is loaded
-                        isResumeFromNotification = true;
-                        getIntent().putExtra("track_index", floatingPlayerViewModel.getCurrentTrackIndexSafe());
-                        getIntent().putExtra("playback_position", floatingPlayerViewModel.getCurrentPositionSafe());
-                        getIntent().putExtra("was_playing", floatingPlayerViewModel.wasPlaying());
-                    }
-                }
-            }
         } else {
             Toast.makeText(this, "Invalid audiobook", Toast.LENGTH_SHORT).show();
             finish();
+        }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        isResumeFromNotification = intent.getBooleanExtra("resume_from_notification", false);
+        autoPlayFirstTrack = intent.getBooleanExtra("autoplay_first_track", false);
+        String url = intent.getStringExtra("audiobook_url");
+        if (url != null) {
+            viewModel.loadAudiobookDetails(url);
+            syncDetailPlaybackState();
         }
     }
 
@@ -214,31 +190,8 @@ import java.util.List;
             Toast.makeText(this, "No playable tracks are available for this audiobook", Toast.LENGTH_LONG).show();
             return;
         }
-        playbackService.playTrack(0);
-    }
-
-    private void handleResumeFromNotification() {
-        if (resumeHandled) {
-            return;
-        }
-        Audiobook audiobook = viewModel.getAudiobook().getValue();
-        if (audiobook != null && playbackService != null) {
-            Integer trackIndex = getIntent().getIntExtra("track_index", 0);
-            long position = getIntent().getLongExtra("playback_position", 0);
-
-            Log.d(TAG, "Resuming from notification - track: " + trackIndex + ", position: " + position);
-
-            playbackService.loadAudiobook(audiobook, trackIndex);
-            if (position > 0) {
-                playbackService.seekTo(position);
-            }
-            // Resume playback if it was playing before
-            Boolean wasPlaying = getIntent().getBooleanExtra("was_playing", false);
-            if (wasPlaying) {
-                playbackService.play();
-            }
-            resumeHandled = true;
-        }
+        playbackService.loadAudiobook(audiobook, 0);
+        playbackService.play();
     }
 
     private void setupToolbar() {
@@ -312,19 +265,19 @@ import java.util.List;
 
         // Previous button
         binding.previousButton.setOnClickListener(v -> {
-            if (serviceBound && playbackService != null) {
+            Integer current = viewModel.getCurrentTrackIndex().getValue();
+            if (isDisplayedAudiobookPlaying() && current != null && current > 0) {
                 playbackService.playPreviousTrack();
-            } else {
-                viewModel.playPreviousTrack();
             }
         });
 
         // Next button
         binding.nextButton.setOnClickListener(v -> {
-            if (serviceBound && playbackService != null) {
+            Integer current = viewModel.getCurrentTrackIndex().getValue();
+            Audiobook book = viewModel.getAudiobook().getValue();
+            if (isDisplayedAudiobookPlaying() && current != null && book != null
+                    && book.getAudioUrls() != null && current < book.getAudioUrls().size() - 1) {
                 playbackService.playNextTrack();
-            } else {
-                viewModel.playNextTrack();
             }
         });
 
@@ -344,7 +297,7 @@ import java.util.List;
 
             @Override
             public void onStopTrackingTouch(SeekBar seekBar) {
-                if (serviceBound && playbackService != null) {
+                if (serviceBound && playbackService != null && isDisplayedAudiobookPlaying()) {
                     playbackService.seekTo(seekBar.getProgress());
                 }
                 isUserSeeking = false;
@@ -353,14 +306,14 @@ import java.util.List;
 
         // Skip backward ten seconds
         binding.replayButton.setOnClickListener(v -> {
-            if (serviceBound && playbackService != null) {
+            if (serviceBound && playbackService != null && isDisplayedAudiobookPlaying()) {
                 playbackService.seekTo(Math.max(0L, playbackService.getCurrentPosition() - 10_000L));
             }
         });
 
         // Skip forward thirty seconds
         binding.forwardButton.setOnClickListener(v -> {
-            if (serviceBound && playbackService != null) {
+            if (serviceBound && playbackService != null && isDisplayedAudiobookPlaying()) {
                 long duration = playbackService.getDuration();
                 long target = playbackService.getCurrentPosition() + 30_000L;
                 playbackService.seekTo(duration > 0 ? Math.min(duration, target) : target);
@@ -379,23 +332,14 @@ import java.util.List;
     private void observeViewModel() {
         viewModel.getAudiobook().observe(this, audiobook -> {
             if (audiobook != null) {
+                if (!isDisplayedAudiobookPlaying()) {
+                    viewModel.setCurrentTrack(0);
+                    viewModel.setPlaying(false);
+                }
                 displayAudiobookInfo(audiobook);
                 setupTracks(audiobook);
-
-                // Update FloatingPlayerViewModel to show in floating player
-                floatingPlayerViewModel.setCurrentAudiobook(audiobook);
-
-                // Load audiobook into service if bound
-                if (serviceBound && playbackService != null && !isResumeFromNotification) {
-                    Integer currentIndex = viewModel.getCurrentTrackIndex().getValue();
-                    int trackIndex = currentIndex != null ? currentIndex : 0;
-                    playbackService.loadAudiobook(audiobook, trackIndex);
-                    floatingPlayerViewModel.setCurrentTrackIndex(trackIndex);
-                    startRequestedTrackIfReady(audiobook);
-                }
-                if (isResumeFromNotification && serviceBound && playbackService != null) {
-                    handleResumeFromNotification();
-                }
+                syncDetailPlaybackState();
+                startRequestedTrackIfReady(audiobook);
             }
         });
 
@@ -422,41 +366,31 @@ import java.util.List;
             }
         });
 
-        // Observe floating player state to sync controls
-        observeFloatingPlayerState();
     }
 
-    private void observeFloatingPlayerState() {
-        // Sync playing state from floating player
-        floatingPlayerViewModel.getIsPlaying().observe(this, isPlaying -> {
-            if (isPlaying != null && serviceBound && playbackService != null) {
-                Log.d(TAG, "Floating player isPlaying changed: " + isPlaying);
-                if (isPlaying && !playbackService.isPlaying()) {
-                    playbackService.play();
-                } else if (!isPlaying && playbackService.isPlaying()) {
-                    playbackService.pause();
-                }
-            }
-        });
+    private boolean isDisplayedAudiobookPlaying() {
+        Audiobook displayed = viewModel.getAudiobook().getValue();
+        Audiobook playing = playbackService != null ? playbackService.getCurrentAudiobook() : null;
+        return displayed != null && playing != null && displayed.getUrl() != null
+                && displayed.getUrl().equals(playing.getUrl());
+    }
 
-        // Sync track index changes from floating player
-        floatingPlayerViewModel.getCurrentTrackIndex().observe(this, index -> {
-            if (index != null && serviceBound && playbackService != null) {
-                Audiobook currentBook = viewModel.getAudiobook().getValue();
-                Audiobook floatingBook = floatingPlayerViewModel.getCurrentAudiobook().getValue();
-
-                // Only sync if same audiobook
-                if (currentBook != null && floatingBook != null &&
-                        currentBook.getUrl() != null && floatingBook.getUrl() != null &&
-                        currentBook.getUrl().equals(floatingBook.getUrl())) {
-                    Integer currentIndex = viewModel.getCurrentTrackIndex().getValue();
-                    if (currentIndex == null || index != currentIndex.intValue()) {
-                        Log.d(TAG, "Syncing track index from floating player: " + index);
-                        playbackService.playTrack(index);
-                    }
-                }
-            }
-        });
+    private void syncDetailPlaybackState() {
+        if (!serviceBound || playbackService == null || viewModel.getAudiobook().getValue() == null) return;
+        boolean sameBook = isDisplayedAudiobookPlaying();
+        viewModel.setPlaying(sameBook && playbackService.isPlaying());
+        if (sameBook) {
+            int currentIndex = playbackService.getCurrentTrackIndex();
+            viewModel.setCurrentTrack(currentIndex);
+            trackAdapter.setSelectedPosition(currentIndex);
+            updateUIFromService();
+        } else {
+            updatePlayPauseButton(false);
+            binding.previousButton.setEnabled(false);
+            binding.nextButton.setEnabled(false);
+            binding.seekBar.setProgress(0);
+            updateTimeDisplay(0, 0);
+        }
     }
 
     private void displayAudiobookInfo(Audiobook audiobook) {
@@ -596,26 +530,29 @@ import java.util.List;
             return;
         }
 
-        // Check if media items are loaded
-        if (playbackService.getMediaItemCount() == 0) {
-            // No media loaded, load the current audiobook
-            Audiobook audiobook = viewModel.getAudiobook().getValue();
-            if (audiobook != null && audiobook.getAudioUrls() != null && !audiobook.getAudioUrls().isEmpty()) {
-                Integer currentIndex = viewModel.getCurrentTrackIndex().getValue();
-                int trackIndex = currentIndex != null ? currentIndex : 0;
-
-                Log.d(TAG, "Loading audiobook before play: " + audiobook.getTitle() + " at track: " + trackIndex);
-                playbackService.loadAudiobook(audiobook, trackIndex);
-
-                // Start playing after loading
-                playbackService.play();
-            } else {
-                Log.e(TAG, "Cannot load audiobook - no audio URLs available");
-            }
-        } else {
-            // Media is loaded, just toggle
+        Audiobook audiobook = viewModel.getAudiobook().getValue();
+        if (audiobook == null || audiobook.getAudioUrls() == null || audiobook.getAudioUrls().isEmpty()) return;
+        if (isDisplayedAudiobookPlaying() && playbackService.getMediaItemCount() > 0) {
             playbackService.togglePlayPause();
+        } else {
+            Integer selected = viewModel.getCurrentTrackIndex().getValue();
+            int trackIndex = selected != null ? selected : 0;
+            trackIndex = Math.max(0, Math.min(trackIndex, audiobook.getAudioUrls().size() - 1));
+            playbackService.loadAudiobook(audiobook, trackIndex);
+            playbackService.play();
         }
+    }
+
+    private void playDisplayedTrack(int trackIndex) {
+        Audiobook audiobook = viewModel.getAudiobook().getValue();
+        if (!serviceBound || playbackService == null || audiobook == null
+                || audiobook.getAudioUrls() == null || trackIndex < 0
+                || trackIndex >= audiobook.getAudioUrls().size()) return;
+        if (!isDisplayedAudiobookPlaying() || playbackService.getMediaItemCount() == 0) {
+            playbackService.loadAudiobook(audiobook, trackIndex);
+        }
+        viewModel.setCurrentTrack(trackIndex);
+        playbackService.playTrack(trackIndex);
     }
 
     private void updatePlayPauseButton(boolean isPlaying) {
@@ -682,7 +619,8 @@ import java.util.List;
         handler.postDelayed(new Runnable() {
             @Override
             public void run() {
-                if (destroyed || !serviceBound || playbackService == null) {
+                if (destroyed || !serviceBound || playbackService == null
+                        || !isDisplayedAudiobookPlaying()) {
                     isUpdatingProgress = false;
                     return;
                 }
@@ -715,30 +653,14 @@ import java.util.List;
 
     @Override
     public void onAudiobookClick(AudioTrack track, int position) {
-        viewModel.setCurrentTrack(position);
+        playDisplayedTrack(position);
         trackAdapter.setSelectedPosition(position);
-
-        // Update floating player
-        floatingPlayerViewModel.setCurrentTrackIndex(position);
-        floatingPlayerViewModel.setIsPlaying(true);
-
-        if (serviceBound && playbackService != null) {
-            playbackService.playTrack(position);
-        }
     }
 
     @Override
     public void onTrackClick(AudioTrack track, int position) {
-        viewModel.setCurrentTrack(position);
+        playDisplayedTrack(position);
         trackAdapter.setSelectedPosition(position);
-
-        // Update floating player
-        floatingPlayerViewModel.setCurrentTrackIndex(position);
-        floatingPlayerViewModel.setIsPlaying(true);
-
-        if (serviceBound && playbackService != null) {
-            playbackService.playTrack(position);
-        }
     }
 
     @Override
@@ -747,7 +669,8 @@ import java.util.List;
         Log.d(TAG, "onStart");
 
         // Start progress updates if already playing
-        if (serviceBound && playbackService != null && playbackService.isPlaying()) {
+        if (serviceBound && playbackService != null && playbackService.isPlaying()
+                && isDisplayedAudiobookPlaying()) {
             startProgressUpdate();
         }
     }
@@ -756,20 +679,12 @@ import java.util.List;
     protected void onStop() {
         super.onStop();
         Log.d(TAG, "onStop");
-        // Save playback state when activity goes to background
-        if (floatingPlayerViewModel != null) {
-            floatingPlayerViewModel.saveState();
-        }
     }
 
     @Override
     protected void onPause() {
         super.onPause();
         Log.d(TAG, "onPause");
-        // Save playback state when activity goes to background
-        if (floatingPlayerViewModel != null) {
-            floatingPlayerViewModel.saveState();
-        }
     }
 
     @Override
@@ -782,9 +697,6 @@ import java.util.List;
         // Unbind from service
         if (serviceBound) {
             if (playbackService != null) {
-                if (floatingPlayerViewModel != null) {
-                    floatingPlayerViewModel.saveState();
-                }
                 playbackService.removePlaybackStateListener(playbackStateListener);
             }
             unbindService(serviceConnection);
