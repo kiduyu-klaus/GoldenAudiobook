@@ -85,7 +85,10 @@ public class AudioPlaybackService extends Service {
     };
 
     public void play() {
-        if (player != null) {
+        if (player != null && player.getMediaItemCount() > 0) {
+            if (player.getPlaybackState() == Player.STATE_IDLE) {
+                player.prepare();
+            }
             player.play();
         }
     }
@@ -459,7 +462,7 @@ public class AudioPlaybackService extends Service {
 
         switch (action) {
             case ACTION_PLAY:
-                player.play();
+                play();
                 break;
             case ACTION_PAUSE:
                 player.pause();
@@ -542,6 +545,7 @@ public class AudioPlaybackService extends Service {
             if (trackIndex >= 0 && trackIndex < player.getMediaItemCount()) {
                 player.seekTo(trackIndex, 0);
             }
+            player.prepare();
 
             // Update notification
             if (notificationHelper != null) {
@@ -584,6 +588,7 @@ public class AudioPlaybackService extends Service {
             if (trackIndex >= 0 && trackIndex < player.getMediaItemCount()) {
                 player.seekTo(trackIndex, 0);
             }
+            player.prepare();
 
             // Update notification
             if (notificationHelper != null) {
@@ -608,7 +613,7 @@ public class AudioPlaybackService extends Service {
 
             if (trackIndex >= 0 && trackIndex < player.getMediaItemCount()) {
                 player.seekTo(trackIndex, 0);
-                player.play();
+                play();
                 currentTrackIndex = trackIndex;
             } else {
                 Log.e(TAG, "Invalid track index: " + trackIndex);
@@ -734,8 +739,7 @@ public class AudioPlaybackService extends Service {
             if (player.isPlaying()) {
                 player.pause();
             } else {
-                player.isPlaying();
-                player.play();
+                play();
             }
         } else {
             Log.e(TAG, "Player is null, cannot toggle play/pause");
