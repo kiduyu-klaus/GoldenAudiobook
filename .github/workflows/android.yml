@@ -121,16 +121,38 @@ jobs:
             --json tagName \
             --jq '.[0].tagName // ""')"
 
-          if [ -n "${PREVIOUS_TAG}" ] && git rev-parse "${PREVIOUS_TAG}^{commit}" >/dev/null 2>&1; then
-            RANGE="${PREVIOUS_TAG}..${GITHUB_SHA}"
+          if [ -n "${PREVIOUS_TAG}" ]; then
+            gh api --paginate --slurp \
+              "repos/${GITHUB_REPOSITORY}/compare/${PREVIOUS_TAG}...${GITHUB_SHA}" \
+              > commits.json
+
+            jq -r --arg repo "${GITHUB_REPOSITORY}" '
+              [.[].commits[]] | reverse[] |
+              (.author.login // "") as $login |
+              "* [" + .sha[0:7] + "](" +
+                "https://github.com/" + $repo + "/commit/" + .sha + ") " +
+                (.commit.message | split("\n")[0]) +
+                (if $login != "" then
+                  " [@" + $login + "](https://github.com/" + $login + ")"
+                else "" end)
+            ' commits.json > release-notes.md
           else
             # First release: include the complete history up to this build.
-            RANGE="${GITHUB_SHA}"
-          fi
+            gh api --paginate --slurp \
+              "repos/${GITHUB_REPOSITORY}/commits?sha=${GITHUB_SHA}&per_page=100" \
+              > commits.json
 
-          git log "${RANGE}" \
-            --pretty=format:"* [%h](https://github.com/${GITHUB_REPOSITORY}/commit/%H) %s" \
-            > release-notes.md
+            jq -r --arg repo "${GITHUB_REPOSITORY}" '
+              [.[].[]] | reverse[] |
+              (.author.login // "") as $login |
+              "* [" + .sha[0:7] + "](" +
+                "https://github.com/" + $repo + "/commit/" + .sha + ") " +
+                (.commit.message | split("\n")[0]) +
+                (if $login != "" then
+                  " [@" + $login + "](https://github.com/" + $login + ")"
+                else "" end)
+            ' commits.json > release-notes.md
+          fi
 
           if [ ! -s release-notes.md ]; then
             echo '* No commit changes since the previous build.' > release-notes.md
