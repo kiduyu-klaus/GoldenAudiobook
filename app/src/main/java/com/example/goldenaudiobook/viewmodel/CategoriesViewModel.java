@@ -36,6 +36,9 @@ public class CategoriesViewModel extends ViewModel {
     }
 
     public void loadCategories() {
+        if (categories.getValue() != null || Boolean.TRUE.equals(isLoading.getValue())) {
+            return;
+        }
         isLoading.setValue(true);
         error.setValue(null);
 

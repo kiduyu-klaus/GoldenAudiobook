@@ -66,7 +66,6 @@ public class LibraryFragment extends Fragment implements AudiobookAdapter.OnAudi
         binding.recyclerView.setAdapter(adapter);
         binding.exportButton.setOnClickListener(v -> exportBackup());
         binding.importButton.setOnClickListener(v -> importBackup());
-        loadLibrary();
     }
 
     @Override

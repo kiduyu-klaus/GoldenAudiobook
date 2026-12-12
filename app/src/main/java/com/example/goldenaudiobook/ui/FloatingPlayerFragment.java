@@ -5,9 +5,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.ServiceConnection;
 import android.os.Bundle;
-import android.os.Handler;
 import android.os.IBinder;
-import android.os.Looper;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -53,9 +51,7 @@ import java.util.List;
     private AudioTrackAdapter playlistAdapter;
     private AudioPlaybackService.PlaybackStateListener playbackStateListener;
 
-    private final Handler progressHandler = new Handler(Looper.getMainLooper());
     private boolean isUserSeeking = false;
-    private boolean isUpdatingProgress = false;
     private boolean viewDestroyed = false;
 
     private ServiceConnection serviceConnection = new ServiceConnection() {
@@ -96,13 +92,6 @@ import java.util.List;
                                 if (viewDestroyed || miniBinding == null) return;
                                 Log.d(TAG, "Playback state changed: " + isPlaying);
                                 viewModel.setIsPlaying(isPlaying);
-                                updatePlayPauseButtons(isPlaying);
-
-
-                                // Start or stop progress updates
-                                if (isPlaying) {
-                                    startProgressUpdate();
-                                }
                             });
                         }
                     }
@@ -114,8 +103,6 @@ import java.util.List;
                                 if (viewDestroyed || miniBinding == null) return;
                                 Log.d(TAG, "Media item transition: " + currentIndex);
                                 viewModel.setCurrentTrackIndex(currentIndex);
-                                playlistAdapter.setSelectedPosition(currentIndex);
-                                updateMiniPlayerChapter(currentIndex);
                                 updateExpandedPlayerSeekBar();
                             });
                         }
@@ -127,11 +114,6 @@ import java.util.List;
                             getActivity().runOnUiThread(() -> {
                                 if (viewDestroyed || miniBinding == null) return;
                                 viewModel.setCurrentAudiobook(audiobook);
-                                updateMiniPlayerInfo(audiobook);
-                                updateExpandedPlayerInfo(audiobook);
-                                List<AudioTrack> tracks = viewModel.getTrackList().getValue();
-                                playlistAdapter.submitList(tracks);
-                                updateMiniPlayerChapter(playbackService.getCurrentTrackIndex());
                             });
                         }
                     }
@@ -150,10 +132,6 @@ import java.util.List;
                                 viewModel.setCurrentPosition(position);
                                 viewModel.setDuration(duration);
 
-                                // Update UI directly
-                                if (!isUserSeeking) {
-                                    updateProgress(position, duration);
-                                }
                             });
                         }
                     }
@@ -467,33 +445,6 @@ import java.util.List;
         }
     }
 
-    private void startProgressUpdate() {
-        if (isUpdatingProgress) return;
-        isUpdatingProgress = true;
-
-        progressHandler.postDelayed(new Runnable() {
-            @Override
-            public void run() {
-                if (viewDestroyed || !serviceBound || playbackService == null) {
-                    isUpdatingProgress = false;
-                    return;
-                }
-
-                // Update UI from service
-                long duration = playbackService.getDuration();
-                long position = playbackService.getCurrentPosition();
-                updateProgress(position, duration);
-
-                // Continue updates while playing
-                if (playbackService.isPlaying()) {
-                    progressHandler.postDelayed(this, 100);
-                } else {
-                    isUpdatingProgress = false;
-                }
-            }
-        }, 100);
-    }
-
     private String formatTime(long millis) {
         if (millis < 0) return "00:00";
 
@@ -517,8 +468,6 @@ import java.util.List;
     public void onDestroyView() {
         viewDestroyed = true;
         super.onDestroyView();
-        progressHandler.removeCallbacksAndMessages(null);
-        isUpdatingProgress = false;
         if (playbackService != null && playbackStateListener != null) {
             playbackService.removePlaybackStateListener(playbackStateListener);
             playbackStateListener = null;

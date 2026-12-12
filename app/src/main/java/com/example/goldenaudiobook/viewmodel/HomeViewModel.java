@@ -57,6 +57,15 @@ public class HomeViewModel extends ViewModel {
     }
 
     public void loadRandomAudiobooks() {
+        loadRandomAudiobooks(false);
+    }
+
+    private void loadRandomAudiobooks(boolean forceRefresh) {
+        if (!forceRefresh && (audiobooks.getValue() != null
+                || Boolean.TRUE.equals(isLoading.getValue()))) {
+            return;
+        }
+
         long generation = ++requestGeneration;
         isLoading.setValue(true);
         error.setValue(null);
@@ -176,7 +185,7 @@ public class HomeViewModel extends ViewModel {
     }
 
     public void refresh() {
-        loadRandomAudiobooks();
+        loadRandomAudiobooks(true);
     }
 
     @Override

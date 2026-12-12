@@ -8,17 +8,41 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.DiffUtil;
+import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
 import com.example.goldenaudiobook.R;
 import com.example.goldenaudiobook.model.Audiobook;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.Objects;
 
 /** Compact, cover-forward row adapter used only by the search screen. */
-public class SearchResultAdapter extends RecyclerView.Adapter<SearchResultAdapter.ViewHolder> {
+public class SearchResultAdapter extends ListAdapter<Audiobook, SearchResultAdapter.ViewHolder> {
+
+    private static final DiffUtil.ItemCallback<Audiobook> DIFF_CALLBACK =
+            new DiffUtil.ItemCallback<Audiobook>() {
+                @Override
+                public boolean areItemsTheSame(@NonNull Audiobook oldItem, @NonNull Audiobook newItem) {
+                    String oldUrl = oldItem.getUrl();
+                    String newUrl = newItem.getUrl();
+                    if (oldUrl != null || newUrl != null) {
+                        return Objects.equals(oldUrl, newUrl);
+                    }
+                    return Objects.equals(oldItem.getDisplayTitle(), newItem.getDisplayTitle())
+                            && Objects.equals(oldItem.getDisplayAuthor(), newItem.getDisplayAuthor());
+                }
+
+                @Override
+                public boolean areContentsTheSame(@NonNull Audiobook oldItem, @NonNull Audiobook newItem) {
+                    return Objects.equals(oldItem.getDisplayTitle(), newItem.getDisplayTitle())
+                            && Objects.equals(oldItem.getDisplayAuthor(), newItem.getDisplayAuthor())
+                            && Objects.equals(oldItem.getImageUrl(), newItem.getImageUrl())
+                            && Objects.equals(oldItem.getCategories(), newItem.getCategories())
+                            && oldItem.getAudioTrackCount() == newItem.getAudioTrackCount();
+                }
+            };
 
     public interface Listener {
         void onBookSelected(Audiobook audiobook);
@@ -26,18 +50,10 @@ public class SearchResultAdapter extends RecyclerView.Adapter<SearchResultAdapte
     }
 
     private final Listener listener;
-    private final List<Audiobook> items = new ArrayList<>();
 
     public SearchResultAdapter(Listener listener) {
+        super(DIFF_CALLBACK);
         this.listener = listener;
-    }
-
-    public void submitList(List<Audiobook> newItems) {
-        items.clear();
-        if (newItems != null) {
-            items.addAll(newItems);
-        }
-        notifyDataSetChanged();
     }
 
     @NonNull
@@ -50,7 +66,7 @@ public class SearchResultAdapter extends RecyclerView.Adapter<SearchResultAdapte
 
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
-        Audiobook audiobook = items.get(position);
+        Audiobook audiobook = getItem(position);
         String title = audiobook.getDisplayTitle();
         holder.title.setText(title == null || title.trim().isEmpty() ? "Untitled audiobook" : title);
         holder.author.setText(audiobook.getDisplayAuthor());
@@ -91,11 +107,6 @@ public class SearchResultAdapter extends RecyclerView.Adapter<SearchResultAdapte
         holder.itemView.setOnClickListener(v -> listener.onBookSelected(audiobook));
         holder.playButton.setContentDescription("Open " + holder.title.getText() + " to play");
         holder.playButton.setOnClickListener(v -> listener.onPlaySelected(audiobook));
-    }
-
-    @Override
-    public int getItemCount() {
-        return items.size();
     }
 
     static final class ViewHolder extends RecyclerView.ViewHolder {

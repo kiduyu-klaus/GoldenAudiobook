@@ -43,6 +43,15 @@ public class AuthorAllBooksViewModel extends ViewModel {
     }
 
     public void loadAuthorAudiobooks(String authorUrl, String name) {
+        loadAuthorAudiobooks(authorUrl, name, false);
+    }
+
+    private void loadAuthorAudiobooks(String authorUrl, String name, boolean forceRefresh) {
+        if (!forceRefresh && authorUrl != null && authorUrl.equals(currentAuthorUrl)
+                && (audiobooks.getValue() != null || Boolean.TRUE.equals(isLoading.getValue()))) {
+            return;
+        }
+
         this.currentAuthorUrl = authorUrl;
         this.authorName.setValue(name);
         isLoading.setValue(true);
@@ -65,7 +74,7 @@ public class AuthorAllBooksViewModel extends ViewModel {
 
     public void refresh() {
         if (currentAuthorUrl != null) {
-            loadAuthorAudiobooks(currentAuthorUrl, authorName.getValue());
+            loadAuthorAudiobooks(currentAuthorUrl, authorName.getValue(), true);
         }
     }
 

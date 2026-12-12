@@ -38,6 +38,10 @@ public class WebDataSource {
 
     private final ExecutorService executor;
     private final Handler mainHandler;
+    // Accessed only by executor tasks, which run serially on this data source.
+    private String cachedFirstPageQuery;
+    private String cachedFirstPageNextUrl;
+    private boolean hasCachedFirstPageNextUrl;
 
     public WebDataSource() {
         this.executor = Executors.newSingleThreadExecutor();
@@ -980,6 +984,9 @@ public class WebDataSource {
                         .timeout(TIMEOUT)
                         .userAgent("Mozilla/5.0 (Linux; Android 10; SM-G975F) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.101 Mobile Safari/537.36")
                         .get();
+                cachedFirstPageQuery = searchQuery.trim();
+                cachedFirstPageNextUrl = parseNextPageUrl(doc);
+                hasCachedFirstPageNextUrl = true;
 
                 // Parse posts from search results - use the structure from search results
                 Elements posts = doc.select("li.ilovewp-post");
@@ -1195,6 +1202,14 @@ public class WebDataSource {
     public void getNextPageUrl(String searchQuery, int currentPage, Callback<String> callback) {
         executor.execute(() -> {
             try {
+                if (currentPage == 1 && hasCachedFirstPageNextUrl
+                        && searchQuery.trim().equals(cachedFirstPageQuery)) {
+                    String cachedUrl = cachedFirstPageNextUrl;
+                    hasCachedFirstPageNextUrl = false;
+                    mainHandler.post(() -> callback.onSuccess(cachedUrl));
+                    return;
+                }
+
                 // Construct search URL
                 String encodedQuery = searchQuery.replace(" ", "+");
                 String searchUrl;

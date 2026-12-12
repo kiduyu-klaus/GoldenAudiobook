@@ -392,6 +392,17 @@ import java.util.HashMap;
             return;
         }
 
+        Audiobook activeBook = playbackService.getCurrentAudiobook();
+        if (activeBook != null && book.getUrl() != null
+                && book.getUrl().equals(activeBook.getUrl())
+                && playbackService.getMediaItemCount() > 0) {
+            currentTrackIndex.setValue(playbackService.getCurrentTrackIndex());
+            currentPosition.setValue(playbackService.getCurrentPosition());
+            duration.setValue(playbackService.getDuration());
+            isPlaying.setValue(playbackService.isPlaying());
+            return;
+        }
+
         Integer trackIndex = currentTrackIndex.getValue();
         Long position = currentPosition.getValue();
         int index = normalizeTrackIndex(trackIndex != null ? trackIndex : 0,

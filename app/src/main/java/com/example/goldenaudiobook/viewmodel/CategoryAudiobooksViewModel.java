@@ -50,6 +50,15 @@ public class CategoryAudiobooksViewModel extends ViewModel {
     }
 
     public void loadCategoryAudiobooks(String categoryUrl, String name) {
+        loadCategoryAudiobooks(categoryUrl, name, false);
+    }
+
+    private void loadCategoryAudiobooks(String categoryUrl, String name, boolean forceRefresh) {
+        if (!forceRefresh && categoryUrl != null && categoryUrl.equals(currentCategoryUrl)
+                && (audiobooks.getValue() != null || Boolean.TRUE.equals(isLoading.getValue()))) {
+            return;
+        }
+
         this.currentCategoryUrl = categoryUrl;
         this.categoryName.setValue(name);
         this.nextPageUrl = null;
@@ -128,7 +137,7 @@ public class CategoryAudiobooksViewModel extends ViewModel {
 
     public void refresh() {
         if (currentCategoryUrl != null) {
-            loadCategoryAudiobooks(currentCategoryUrl, categoryName.getValue());
+            loadCategoryAudiobooks(currentCategoryUrl, categoryName.getValue(), true);
         }
     }
 
