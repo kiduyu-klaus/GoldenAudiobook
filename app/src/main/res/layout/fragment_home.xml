@@ -6,106 +6,55 @@
     android:id="@+id/swipe_refresh"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/background"
     tools:context=".ui.HomeFragment">
-
-    <FrameLayout
-        android:layout_width="match_parent"
-        android:layout_height="match_parent">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:orientation="vertical">
-
+    <FrameLayout android:layout_width="match_parent" android:layout_height="match_parent">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
+            <HorizontalScrollView
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:clipToPadding="false" android:overScrollMode="never" android:scrollbars="none"
+                android:paddingStart="16dp" android:paddingTop="8dp" android:paddingEnd="16dp" android:paddingBottom="12dp">
+                <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/home_filter_group" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    app:singleLine="true" app:singleSelection="true" app:selectionRequired="true">
+                    <com.google.android.material.chip.Chip android:id="@+id/filter_all" style="@style/HomeFilterChip" android:checked="true" android:text="All" />
+                    <com.google.android.material.chip.Chip android:id="@+id/filter_featured" style="@style/HomeFilterChip" android:text="Featured" />
+                    <com.google.android.material.chip.Chip android:id="@+id/filter_recent" style="@style/HomeFilterChip" android:text="Recent" />
+                    <com.google.android.material.chip.Chip android:id="@+id/filter_popular" style="@style/HomeFilterChip" android:text="Popular" />
+                </com.google.android.material.chip.ChipGroup>
+            </HorizontalScrollView>
             <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/recycler_view"
-                android:layout_width="match_parent"
-                android:layout_height="0dp"
-                android:layout_weight="1"
-                android:clipToPadding="false"
-                android:padding="8dp"
+                android:id="@+id/recycler_view" android:layout_width="match_parent" android:layout_height="0dp"
+                android:layout_weight="1" android:clipToPadding="false" android:paddingStart="8dp"
+                android:paddingTop="2dp" android:paddingEnd="8dp" android:paddingBottom="12dp"
                 tools:listitem="@layout/item_audiobook_card" />
-
-            <!-- Pagination Controls -->
             <LinearLayout
-                android:id="@+id/pagination_layout"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center"
-                android:padding="16dp"
-                android:background="@color/surface"
-                android:visibility="gone"
-                tools:visibility="visible">
-
-                <Button
-                    android:id="@+id/previous_button"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Previous"
-                    android:textColor="@color/on_primary"
-                    android:backgroundTint="@color/primary"
-                    style="@style/Widget.MaterialComponents.Button.TextButton" />
-
-                <TextView
-                    android:id="@+id/page_indicator"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginHorizontal="24dp"
-                    android:textSize="14sp"
-                    android:textColor="@color/text_primary"
-                    tools:text="Page 1 of 10" />
-
-                <Button
-                    android:id="@+id/next_button"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Next"
-                    android:textColor="@color/on_primary"
-                    android:backgroundTint="@color/primary"
-                    style="@style/Widget.MaterialComponents.Button.TextButton" />
-
+                android:id="@+id/pagination_layout" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="16dp"
+                android:paddingTop="8dp" android:paddingEnd="16dp" android:paddingBottom="8dp"
+                android:visibility="gone" tools:visibility="visible">
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/previous_button" style="@style/PaginationButton.Outlined"
+                    android:layout_width="wrap_content" android:layout_height="48dp" android:text="Previous" />
+                <TextView android:id="@+id/page_indicator" android:layout_width="0dp" android:layout_height="wrap_content"
+                    android:layout_weight="1" android:gravity="center" android:textColor="@color/text_primary"
+                    android:textSize="14sp" tools:text="Page 1 of 106" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/next_button" style="@style/PaginationButton"
+                    android:layout_width="wrap_content" android:layout_height="48dp" android:text="Next" />
             </LinearLayout>
-
         </LinearLayout>
-
-        <!-- Empty View -->
-        <LinearLayout
-            android:id="@+id/empty_view"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:gravity="center"
-            android:orientation="vertical"
-            android:padding="32dp"
-            android:visibility="gone"
-            tools:visibility="visible">
-
-            <ImageView
-                android:layout_width="80dp"
-                android:layout_height="80dp"
-                android:src="@drawable/ic_audiobook"
-                android:alpha="0.5"
-                app:tint="@color/text_secondary" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:text="@string/no_audiobooks_found"
-                android:textSize="16sp"
-                android:textColor="@color/text_secondary" />
-
+        <LinearLayout android:id="@+id/empty_view" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_gravity="center" android:gravity="center" android:orientation="vertical"
+            android:padding="32dp" android:visibility="gone" tools:visibility="visible">
+            <ImageView android:layout_width="72dp" android:layout_height="72dp" android:src="@drawable/ic_audiobook"
+                android:alpha="0.5" app:tint="@color/text_secondary" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="16dp"
+                android:text="@string/no_audiobooks_found" android:textColor="@color/text_secondary" android:textSize="16sp" />
         </LinearLayout>
-
-        <!-- Loading Progress -->
-        <ProgressBar
-            android:id="@+id/progress_bar"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:visibility="gone" />
-
+        <com.google.android.material.progressindicator.CircularProgressIndicator
+            android:id="@+id/progress_bar" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_gravity="center" android:visibility="gone" app:indicatorColor="@color/secondary"
+            app:trackColor="@color/gold_primary_alpha" />
     </FrameLayout>
-
 </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>

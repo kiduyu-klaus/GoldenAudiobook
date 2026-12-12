@@ -6,6 +6,7 @@
     android:id="@+id/drawer_layout"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/background"
     android:fitsSystemWindows="true"
     tools:openDrawer="start">
 
@@ -16,17 +17,20 @@
         <com.google.android.material.appbar.AppBarLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:theme="@style/ThemeOverlay.Material3.Dark.ActionBar">
+            android:background="@color/background"
+            app:elevation="0dp">
 
             <com.google.android.material.appbar.MaterialToolbar
                 android:id="@+id/toolbar"
                 android:layout_width="match_parent"
                 android:layout_height="?attr/actionBarSize"
-                android:background="@color/primary"
+                android:background="@color/background"
+                app:logo="@drawable/ic_brand_headphones"
+                app:logoDescription="Golden Audiobook"
                 app:title="@string/app_name"
-                app:titleTextColor="@color/on_primary"
+                app:titleTextColor="@color/text_primary"
                 app:navigationIcon="@drawable/ic_menu"
-                app:navigationIconTint="@color/on_primary" />
+                app:navigationIconTint="@color/text_primary" />
 
         </com.google.android.material.appbar.AppBarLayout>
 
@@ -58,19 +62,36 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content" />
 
+            <com.google.android.material.bottomnavigation.BottomNavigationView
+                android:id="@+id/bottom_navigation"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@color/bottom_nav_surface"
+                app:elevation="0dp"
+                app:itemActiveIndicatorEnabled="true"
+                app:itemIconTint="@color/bottom_navigation_tint"
+                app:itemTextColor="@color/bottom_navigation_tint"
+                app:labelVisibilityMode="labeled"
+                app:menu="@menu/bottom_navigation_menu" />
+
         </LinearLayout>
 
     </androidx.coordinatorlayout.widget.CoordinatorLayout>
 
     <com.google.android.material.navigation.NavigationView
         android:id="@+id/nav_view"
-        android:layout_width="wrap_content"
-        android:theme="@style/ThemeOverlay.Material3.Dark.ActionBar"
+        android:layout_width="310dp"
         android:layout_height="match_parent"
         android:layout_gravity="start"
+        android:background="@drawable/bg_drawer_surface"
         android:fitsSystemWindows="true"
         android:layout_marginTop="?attr/actionBarSize"
         app:headerLayout="@layout/nav_header"
+        app:itemBackground="@drawable/nav_item_background"
+        app:itemIconPadding="24dp"
+        app:itemIconTint="@color/text_secondary"
+        app:itemHorizontalPadding="24dp"
+        app:itemTextColor="@color/text_primary"
         app:menu="@menu/drawer_menu" />
 
 </androidx.drawerlayout.widget.DrawerLayout>

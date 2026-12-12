@@ -13,6 +13,7 @@ import android.view.MenuItem;
 import android.view.View;
 import android.view.Window;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.OptIn;
@@ -54,6 +55,7 @@ import com.skydoves.powermenu.PowerMenu;
 
         setupToolbar();
         setupNavigation();
+        setupBottomNavigation();
         handleAuthorNavigation();
         setupFloatingPlayer();
         initializeDialogMenu();
@@ -115,9 +117,9 @@ import com.skydoves.powermenu.PowerMenu;
         // Set navigation bar color
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             Window window = getWindow();
-            window.setNavigationBarColor(ContextCompat.getColor(this, R.color.primary));
+            window.setNavigationBarColor(ContextCompat.getColor(this, R.color.bottom_nav_surface));
             getWindow().setNavigationBarColor(
-                    ContextCompat.getColor(this, R.color.primary)
+                    ContextCompat.getColor(this, R.color.bottom_nav_surface)
             );
 
         }
@@ -158,9 +160,52 @@ import com.skydoves.powermenu.PowerMenu;
             // Setup navigation drawer
             binding.navView.setNavigationItemSelectedListener(this);
 
+            navController.addOnDestinationChangedListener((controller, destination, arguments) -> {
+                int destinationId = destination.getId();
+                if (destinationId == R.id.homeFragment) {
+                    binding.toolbar.setTitle(R.string.app_name);
+                    binding.bottomNavigation.setSelectedItemId(R.id.bottom_home);
+                } else if (destinationId == R.id.categoriesFragment) {
+                    binding.toolbar.setTitle(R.string.categories);
+                    binding.bottomNavigation.setSelectedItemId(R.id.bottom_categories);
+                } else if (destinationId == R.id.searchFragment) {
+                    binding.toolbar.setTitle(R.string.search);
+                    binding.bottomNavigation.setSelectedItemId(R.id.bottom_search);
+                }
+            });
+
             // Sync nav controller with nav view
             //NavigationUI.setupWithNavController(binding.navView, navController);
         }
+    }
+
+    private void setupBottomNavigation() {
+        binding.bottomNavigation.setOnItemSelectedListener(item -> {
+            int itemId = item.getItemId();
+            if (itemId == R.id.bottom_home) {
+                if (navController.getCurrentDestination() == null
+                        || navController.getCurrentDestination().getId() != R.id.homeFragment) {
+                    navController.navigate(R.id.homeFragment);
+                }
+                return true;
+            } else if (itemId == R.id.bottom_search) {
+                if (navController.getCurrentDestination() == null
+                        || navController.getCurrentDestination().getId() != R.id.searchFragment) {
+                    navController.navigate(R.id.searchFragment);
+                }
+                return true;
+            } else if (itemId == R.id.bottom_categories) {
+                if (navController.getCurrentDestination() == null
+                        || navController.getCurrentDestination().getId() != R.id.categoriesFragment) {
+                    navController.navigate(R.id.categoriesFragment);
+                }
+                return true;
+            } else if (itemId == R.id.bottom_saved) {
+                Toast.makeText(this, "Saved audiobooks are not available yet", Toast.LENGTH_SHORT).show();
+                return false;
+            }
+            return false;
+        });
     }
 
     @OptIn(markerClass = UnstableApi.class) private void setupFloatingPlayer() {

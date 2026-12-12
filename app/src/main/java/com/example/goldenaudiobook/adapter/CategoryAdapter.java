@@ -7,7 +7,9 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
+import androidx.core.content.ContextCompat;
 
+import com.example.goldenaudiobook.R;
 import com.example.goldenaudiobook.databinding.ItemCategoryCardBinding;
 import com.example.goldenaudiobook.model.Category;
 
@@ -64,12 +66,29 @@ public class CategoryAdapter extends ListAdapter<Category, CategoryAdapter.Categ
 
         void bind(Category category) {
             binding.categoryName.setText(category.getName());
+            int position = getBindingAdapterPosition();
+            int[] palette = {R.color.category_yellow, R.color.category_peach, R.color.category_green,
+                    R.color.category_sand, R.color.category_pink};
+            binding.getRoot().setCardBackgroundColor(ContextCompat.getColor(
+                    binding.getRoot().getContext(), palette[Math.max(0, position) % palette.length]));
+            String name = category.getName() == null ? "" : category.getName().toLowerCase(java.util.Locale.ROOT);
+            int icon = R.drawable.ic_category;
+            if (name.contains("action")) icon = R.drawable.ic_action;
+            else if (name.contains("fantasy")) icon = R.drawable.ic_fantasy;
+            else if (name.contains("romance")) icon = R.drawable.ic_romance;
+            else if (name.contains("mystery")) icon = R.drawable.ic_mystery;
+            else if (name.contains("thriller")) icon = R.drawable.ic_thriller;
+            else if (name.contains("science") || name.contains("sci-fi")) icon = R.drawable.ic_scifi;
+            else if (name.contains("classic")) icon = R.drawable.ic_classic;
+            else if (name.contains("bestseller")) icon = R.drawable.ic_star;
+            binding.categoryIcon.setImageResource(icon);
             // Display book count
             int count = category.getItemCount();
             if (count > 0) {
                 binding.categoryCount.setText(count + " books");
+                binding.categoryCount.setVisibility(android.view.View.VISIBLE);
             } else {
-                binding.categoryCount.setText("0 books");
+                binding.categoryCount.setVisibility(android.view.View.GONE);
             }
 
             // Set click listener
