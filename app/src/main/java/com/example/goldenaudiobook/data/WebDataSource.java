@@ -27,6 +27,7 @@ import java.util.regex.Pattern;
 public class WebDataSource {
     private static final String TAG = "WebDataSource";
     private static final String BASE_URL = "https://goldenaudiobooks.com/";
+    private static final String CATEGORY_INDEX_URL = BASE_URL + "category/";
     private static final int TIMEOUT = 30000;
 
     // Pagination state
@@ -840,7 +841,9 @@ public class WebDataSource {
             try {
                 List<Category> categories = new ArrayList<>();
 
-                Document doc = Jsoup.connect(BASE_URL)
+                // The homepage category widget has names only. The /category/ 404
+                // response intentionally contains the complete widget with counts.
+                Document doc = Jsoup.connect(CATEGORY_INDEX_URL)
                         .timeout(TIMEOUT)
                         .ignoreHttpErrors(true)
                         .userAgent("Mozilla/5.0 (Linux; Android 10; SM-G975F) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.101 Mobile Safari/537.36")
@@ -848,14 +851,12 @@ public class WebDataSource {
 
                 //Log.i(TAG, "getCategories: "+ doc.html());
 
-                Elements categoryItems = doc.select(
-                        "div.widget.widget_categories:not(#categories-2) ul > li.cat-item"
-                );
-
-                if (categoryItems.isEmpty()) {
-                    Element firstWidget = doc.selectFirst("div.widget.widget_categories");
-                    if (firstWidget != null) {
-                        categoryItems = firstWidget.select("ul > li.cat-item");
+                Elements categoryItems = new Elements();
+                for (Element widget : doc.select("div.widget.widget_categories")) {
+                    Elements candidateItems = widget.select("ul > li.cat-item");
+                    if (candidateItems.stream().anyMatch(item -> item.text().matches(".*\\(\\d+\\).*"))) {
+                        categoryItems = candidateItems;
+                        break;
                     }
                 }
 
