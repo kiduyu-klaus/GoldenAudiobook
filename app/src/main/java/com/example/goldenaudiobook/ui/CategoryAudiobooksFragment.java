@@ -65,6 +65,8 @@ public class CategoryAudiobooksFragment extends Fragment implements AudiobookAda
     }
 
     private void setupToolbar() {
+        binding.toolbar.setNavigationIcon(R.drawable.ic_back);
+        binding.toolbar.setNavigationOnClickListener(v -> requireActivity().onBackPressed());
         if (categoryName != null) {
             binding.toolbar.setTitle(categoryName);
         }

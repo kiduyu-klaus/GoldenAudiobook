@@ -64,6 +64,8 @@ public class AuthorAllBooksFragment extends Fragment implements AudiobookAdapter
     }
 
     private void setupToolbar() {
+        binding.toolbar.setNavigationIcon(R.drawable.ic_back);
+        binding.toolbar.setNavigationOnClickListener(v -> requireActivity().onBackPressed());
         if (authorName != null) {
             binding.toolbar.setTitle(authorName);
         }
