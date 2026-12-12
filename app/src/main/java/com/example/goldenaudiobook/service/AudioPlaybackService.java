@@ -27,6 +27,7 @@ import androidx.media3.session.MediaSession;
 import com.example.goldenaudiobook.model.Audiobook;
 import com.example.goldenaudiobook.ui.AudiobookDetailActivity;
 import com.example.goldenaudiobook.util.NotificationHelper;
+import com.example.goldenaudiobook.util.PlaybackLibrary;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -73,14 +74,19 @@ public class AudioPlaybackService extends Service {
     private final Set<PlaybackStateListener> playbackStateListeners = new CopyOnWriteArraySet<>();
     private final Handler positionUpdateHandler = new Handler(Looper.getMainLooper());
     private final Handler sleepTimerHandler = new Handler(Looper.getMainLooper());
+    private static final long LIBRARY_AUTOSAVE_INTERVAL_MS = 15_000L;
+    private long lastLibrarySaveAt;
     private final Runnable sleepTimerRunnable = this::pause;
     private final Runnable positionUpdateRunnable = new Runnable() {
         @Override
         public void run() {
-            if (player != null && !playbackStateListeners.isEmpty()) {
+            if (player != null) {
                 long position = player.getCurrentPosition();
                 long duration = player.getDuration();
-                notifyPlaybackPositionChanged(position, duration);
+                if (!playbackStateListeners.isEmpty()) {
+                    notifyPlaybackPositionChanged(position, duration);
+                }
+                maybeSaveLibraryProgress(position, duration, true);
             }
             // Continue updating while playing
             if (player != null && player.isPlaying()) {
@@ -91,6 +97,11 @@ public class AudioPlaybackService extends Service {
 
     public void play() {
         if (player != null && player.getMediaItemCount() > 0) {
+            if (currentAudiobook != null) {
+                PlaybackLibrary.recordPlaybackStart(this, currentAudiobook, currentTrackIndex,
+                        player.getCurrentPosition(), player.getDuration());
+                lastLibrarySaveAt = System.currentTimeMillis();
+            }
             startServiceForPlayback();
             if (player.getPlaybackState() == Player.STATE_IDLE) {
                 player.prepare();
@@ -102,6 +113,7 @@ public class AudioPlaybackService extends Service {
     public void pause() {
         if (player != null) {
             player.pause();
+            persistLibraryProgress(false);
         }
     }
 
@@ -185,6 +197,7 @@ public class AudioPlaybackService extends Service {
             public void onMediaItemTransition(@Nullable MediaItem mediaItem, int reason) {
                 Log.d(TAG, "Media item transition, reason: " + reason);
                 currentTrackIndex = player.getCurrentMediaItemIndex();
+                persistLibraryProgress(player.isPlaying());
 
                 notifyMediaItemTransition(currentTrackIndex);
                 if (notificationHelper != null) notificationHelper.updateAudiobook(currentAudiobook);
@@ -379,6 +392,8 @@ public class AudioPlaybackService extends Service {
     public void onDestroy() {
         Log.d(TAG, "Service onDestroy");
 
+        persistLibraryProgress(false);
+
         // Stop position updates
         positionUpdateHandler.removeCallbacks(positionUpdateRunnable);
         sleepTimerHandler.removeCallbacks(sleepTimerRunnable);
@@ -516,7 +531,7 @@ public class AudioPlaybackService extends Service {
                 play();
                 break;
             case ACTION_PAUSE:
-                player.pause();
+                pause();
                 break;
             case ACTION_STOP:
                 stopPlayback();
@@ -872,6 +887,7 @@ public class AudioPlaybackService extends Service {
      * Stops playback and terminates the service
      */
     public void stopPlayback() {
+        persistLibraryProgress(false);
         if (player != null) {
             player.stop();
             player.clearMediaItems();
@@ -891,5 +907,22 @@ public class AudioPlaybackService extends Service {
      */
     public NotificationHelper getNotificationHelper() {
         return notificationHelper;
+    }
+
+    private void maybeSaveLibraryProgress(long position, long duration, boolean isPlaying) {
+        if (currentAudiobook == null) return;
+        long now = System.currentTimeMillis();
+        if (now - lastLibrarySaveAt >= LIBRARY_AUTOSAVE_INTERVAL_MS) {
+            PlaybackLibrary.saveProgress(this, currentAudiobook.getUrl(), currentTrackIndex,
+                    position, duration, isPlaying);
+            lastLibrarySaveAt = now;
+        }
+    }
+
+    private void persistLibraryProgress(boolean isPlaying) {
+        if (currentAudiobook == null || player == null) return;
+        PlaybackLibrary.saveProgress(this, currentAudiobook.getUrl(), currentTrackIndex,
+                player.getCurrentPosition(), player.getDuration(), isPlaying);
+        lastLibrarySaveAt = System.currentTimeMillis();
     }
 }

@@ -24,6 +24,12 @@
         tools:layout="@layout/fragment_categories" />
 
     <fragment
+        android:id="@+id/libraryFragment"
+        android:name="com.example.goldenaudiobook.ui.LibraryFragment"
+        android:label="@string/library"
+        tools:layout="@layout/fragment_library" />
+
+    <fragment
         android:id="@+id/categoryAudiobooksFragment"
         android:name="com.example.goldenaudiobook.ui.CategoryAudiobooksFragment"
         android:label="{categoryName}"

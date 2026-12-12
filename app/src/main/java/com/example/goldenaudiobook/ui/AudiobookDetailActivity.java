@@ -22,6 +22,7 @@ import com.example.goldenaudiobook.R;
 import com.example.goldenaudiobook.databinding.ActivityAudiobookDetailBinding;
 import com.example.goldenaudiobook.model.Audiobook;
 import com.example.goldenaudiobook.service.AudioPlaybackService;
+import com.example.goldenaudiobook.util.PlaybackLibrary;
 import com.example.goldenaudiobook.viewmodel.AudiobookDetailViewModel;
 import com.google.android.material.chip.Chip;
 
@@ -205,6 +206,7 @@ public class AudiobookDetailActivity extends AppCompatActivity {
         boolean sameBook = isDisplayedAudiobookPlaying();
         viewModel.setPlaying(sameBook && playbackService.isPlaying());
         if (sameBook) viewModel.setCurrentTrack(playbackService.getCurrentTrackIndex());
+        updatePlayButtonLabel(viewModel.getAudiobook().getValue());
     }
 
     private void displayAudiobookInfo(Audiobook audiobook) {
@@ -235,6 +237,7 @@ public class AudiobookDetailActivity extends AppCompatActivity {
                 .placeholder(R.drawable.placeholder_book)
                 .error(R.drawable.placeholder_book)
                 .into(binding.bookCover);
+        updatePlayButtonLabel(audiobook);
     }
 
     private void setupAuthorButton(Audiobook audiobook) {
@@ -312,17 +315,44 @@ public class AudiobookDetailActivity extends AppCompatActivity {
         if (isDisplayedAudiobookPlaying() && playbackService.getMediaItemCount() > 0) {
             playbackService.togglePlayPause();
         } else {
+            PlaybackLibrary.Progress progress = PlaybackLibrary.getProgress(this, audiobook.getUrl());
             Integer selected = viewModel.getCurrentTrackIndex().getValue();
-            int trackIndex = selected != null ? selected : 0;
+            int trackIndex = progress != null ? progress.trackIndex : (selected != null ? selected : 0);
             trackIndex = Math.max(0, Math.min(trackIndex, audiobook.getAudioUrls().size() - 1));
             playbackService.loadAudiobook(audiobook, trackIndex);
+            if (progress != null && progress.position > 0) {
+                playbackService.seekTo(progress.position);
+            }
             playbackService.play();
         }
     }
 
     private void updatePlayButton(boolean isPlaying) {
-        binding.btnHeaderPlay.setText(isPlaying ? "Pause" : "Play");
-        binding.btnHeaderPlay.setIconResource(isPlaying ? R.drawable.ic_pause : R.drawable.ic_play);
+        Audiobook audiobook = viewModel.getAudiobook().getValue();
+        if (audiobook == null) return;
+        if (isPlaying) {
+            binding.btnHeaderPlay.setText("Pause");
+            binding.btnHeaderPlay.setIconResource(R.drawable.ic_pause);
+        } else {
+            updatePlayButtonLabel(audiobook);
+        }
+    }
+
+    private void updatePlayButtonLabel(Audiobook audiobook) {
+        if (audiobook == null || binding == null) return;
+        boolean currentlyPlaying = isDisplayedAudiobookPlaying()
+                && playbackService != null && playbackService.isPlaying();
+        boolean canContinue = PlaybackLibrary.hasResumePosition(this, audiobook.getUrl());
+        if (currentlyPlaying) {
+            binding.btnHeaderPlay.setText("Pause");
+            binding.btnHeaderPlay.setIconResource(R.drawable.ic_pause);
+        } else if (canContinue) {
+            binding.btnHeaderPlay.setText("Continue");
+            binding.btnHeaderPlay.setIconResource(R.drawable.ic_play);
+        } else {
+            binding.btnHeaderPlay.setText("Play");
+            binding.btnHeaderPlay.setIconResource(R.drawable.ic_play);
+        }
     }
 
     @Override

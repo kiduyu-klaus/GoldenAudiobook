@@ -13,7 +13,6 @@ import android.view.MenuItem;
 import android.view.View;
 import android.view.Window;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.OptIn;
@@ -151,7 +150,8 @@ import com.skydoves.powermenu.PowerMenu;
             // Setup AppBarConfiguration with top-level destinations
             appBarConfiguration = new AppBarConfiguration.Builder(
                     R.id.homeFragment,
-                    R.id.searchFragment
+                    R.id.searchFragment,
+                    R.id.libraryFragment
             ).setOpenableLayout(binding.drawerLayout).build();
 
             // Setup toolbar with nav controller
@@ -172,6 +172,9 @@ import com.skydoves.powermenu.PowerMenu;
                 } else if (destinationId == R.id.searchFragment) {
                     binding.toolbar.setTitle(R.string.search);
                     binding.bottomNavigation.setSelectedItemId(R.id.bottom_search);
+                } else if (destinationId == R.id.libraryFragment) {
+                    binding.toolbar.setTitle(R.string.library);
+                    binding.bottomNavigation.setSelectedItemId(R.id.bottom_library);
                 }
             });
 
@@ -201,9 +204,12 @@ import com.skydoves.powermenu.PowerMenu;
                     navController.navigate(R.id.categoriesFragment);
                 }
                 return true;
-            } else if (itemId == R.id.bottom_saved) {
-                Toast.makeText(this, "Saved audiobooks are not available yet", Toast.LENGTH_SHORT).show();
-                return false;
+            } else if (itemId == R.id.bottom_library) {
+                if (navController.getCurrentDestination() == null
+                        || navController.getCurrentDestination().getId() != R.id.libraryFragment) {
+                    navController.navigate(R.id.libraryFragment);
+                }
+                return true;
             }
             return false;
         });
