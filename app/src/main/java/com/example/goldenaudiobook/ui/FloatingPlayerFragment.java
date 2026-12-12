@@ -55,10 +55,14 @@ import com.example.goldenaudiobook.viewmodel.FloatingPlayerViewModel;
     private final Handler progressHandler = new Handler(Looper.getMainLooper());
     private boolean isUserSeeking = false;
     private boolean isUpdatingProgress = false;
+    private boolean viewDestroyed = false;
 
     private ServiceConnection serviceConnection = new ServiceConnection() {
         @Override
         public void onServiceConnected(ComponentName name, IBinder service) {
+            if (!isAdded() || miniBinding == null) {
+                return;
+            }
             Log.d(TAG, "Service connected");
             AudioPlaybackService.AudioServiceBinder binder = (AudioPlaybackService.AudioServiceBinder) service;
             playbackService = binder.getService();
@@ -85,8 +89,9 @@ import com.example.goldenaudiobook.viewmodel.FloatingPlayerViewModel;
                 playbackStateListener = new AudioPlaybackService.PlaybackStateListener() {
                     @Override
                     public void onPlaybackStateChanged(boolean isPlaying) {
-                        if (getActivity() != null) {
+                        if (!viewDestroyed && getActivity() != null) {
                             getActivity().runOnUiThread(() -> {
+                                if (viewDestroyed || miniBinding == null) return;
                                 Log.d(TAG, "Playback state changed: " + isPlaying);
                                 viewModel.setIsPlaying(isPlaying);
                                 updatePlayPauseButtons(isPlaying);
@@ -102,8 +107,9 @@ import com.example.goldenaudiobook.viewmodel.FloatingPlayerViewModel;
 
                     @Override
                     public void onMediaItemTransition(int currentIndex) {
-                        if (getActivity() != null) {
+                        if (!viewDestroyed && getActivity() != null) {
                             getActivity().runOnUiThread(() -> {
+                                if (viewDestroyed || miniBinding == null) return;
                                 Log.d(TAG, "Media item transition: " + currentIndex);
                                 viewModel.setCurrentTrackIndex(currentIndex);
                                 playlistAdapter.setSelectedPosition(currentIndex);
@@ -120,8 +126,9 @@ import com.example.goldenaudiobook.viewmodel.FloatingPlayerViewModel;
 
                     @Override
                     public void onPlaybackPositionChanged(long position, long duration) {
-                        if (getActivity() != null) {
+                        if (!viewDestroyed && getActivity() != null) {
                             getActivity().runOnUiThread(() -> {
+                                if (viewDestroyed || miniBinding == null) return;
                                 viewModel.setCurrentPosition(position);
                                 viewModel.setDuration(duration);
 
@@ -163,6 +170,7 @@ import com.example.goldenaudiobook.viewmodel.FloatingPlayerViewModel;
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
+        viewDestroyed = false;
 
         setupMiniPlayer();
         setupExpandedPlayer();
@@ -435,7 +443,7 @@ import com.example.goldenaudiobook.viewmodel.FloatingPlayerViewModel;
         progressHandler.postDelayed(new Runnable() {
             @Override
             public void run() {
-                if (!serviceBound || playbackService == null) {
+                if (viewDestroyed || !serviceBound || playbackService == null) {
                     isUpdatingProgress = false;
                     return;
                 }
@@ -476,9 +484,14 @@ import com.example.goldenaudiobook.viewmodel.FloatingPlayerViewModel;
 
     @Override
     public void onDestroyView() {
+        viewDestroyed = true;
         super.onDestroyView();
         progressHandler.removeCallbacksAndMessages(null);
         isUpdatingProgress = false;
+        if (playbackService != null && playbackStateListener != null) {
+            playbackService.removePlaybackStateListener(playbackStateListener);
+            playbackStateListener = null;
+        }
     }
 
     @Override

@@ -52,6 +52,7 @@ import java.util.List;
     private boolean isResumeFromNotification = false;
     private boolean resumeHandled = false;
     private boolean isUpdatingProgress = false;
+    private boolean destroyed = false;
     private AudioPlaybackService.PlaybackStateListener playbackStateListener;
 
     private ServiceConnection serviceConnection = new ServiceConnection() {
@@ -66,7 +67,9 @@ import java.util.List;
             playbackStateListener = new AudioPlaybackService.PlaybackStateListener() {
                 @Override
                 public void onPlaybackStateChanged(boolean isPlaying) {
+                    if (destroyed) return;
                     runOnUiThread(() -> {
+                        if (destroyed) return;
                         Log.d(TAG, "Playback state changed: isPlaying=" + isPlaying);
                         updatePlayPauseButton(isPlaying);
                         viewModel.setPlaying(isPlaying);
@@ -81,7 +84,9 @@ import java.util.List;
 
                 @Override
                 public void onMediaItemTransition(int currentIndex) {
+                    if (destroyed) return;
                     runOnUiThread(() -> {
+                        if (destroyed) return;
                         Log.d(TAG, "Media item transition: index=" + currentIndex);
                         trackAdapter.setSelectedPosition(currentIndex);
                         viewModel.setCurrentTrack(currentIndex);
@@ -92,7 +97,9 @@ import java.util.List;
 
                 @Override
                 public void onPlayerError(String error) {
+                    if (destroyed) return;
                     runOnUiThread(() -> {
+                        if (destroyed) return;
                         Log.e(TAG, "Player error: " + error);
                         Toast.makeText(AudiobookDetailActivity.this,
                                 "Error playing audio: " + error, Toast.LENGTH_LONG).show();
@@ -102,7 +109,9 @@ import java.util.List;
                 @Override
                 public void onPlaybackPositionChanged(long position, long duration) {
                     // This is called by the service periodically, use it to update UI
+                    if (destroyed) return;
                     runOnUiThread(() -> {
+                        if (destroyed) return;
                         if (!isUserSeeking) {
                             updateSeekBar(position, duration);
                             updateTimeDisplay(position, duration);
@@ -568,7 +577,7 @@ import java.util.List;
         handler.postDelayed(new Runnable() {
             @Override
             public void run() {
-                if (!serviceBound || playbackService == null) {
+                if (destroyed || !serviceBound || playbackService == null) {
                     isUpdatingProgress = false;
                     return;
                 }
@@ -660,6 +669,8 @@ import java.util.List;
 
     @Override
     protected void onDestroy() {
+        destroyed = true;
+        stopProgressUpdate();
         super.onDestroy();
         Log.d(TAG, "onDestroy");
 
