@@ -11,7 +11,6 @@ import android.view.MenuItem;
 import android.view.View;
 import android.view.Window;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.OptIn;
@@ -52,26 +51,9 @@ import com.skydoves.powermenu.PowerMenu;
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        Log.i(TAG, "onCreate: "+getIntent().getStringExtra("authorUrl"));
-
-        if (getIntent() != null) {
-            Log.i("AuthorAllBooksFragment", "head to AuthorAllBooksFragment: ");
-            String authorUrl = getIntent().getStringExtra("authorUrl");
-            String authorName = getIntent().getStringExtra("authorName");
-
-            if (authorUrl != null && authorName != null) {
-                Bundle args = new Bundle();
-                args.putString("authorUrl", authorUrl);
-                args.putString("authorName", authorName);
-                navController.navigate(R.id.authorAllBooksFragment, args);
-            }
-
-            // Clear the extra to prevent re-navigation
-            getIntent().removeExtra("navigate_to_author");
-        }
-
         setupToolbar();
         setupNavigation();
+        handleAuthorNavigation();
         setupFloatingPlayer();
         initializeDialogMenu();
 
@@ -82,17 +64,13 @@ import com.skydoves.powermenu.PowerMenu;
             // Show dialog or alert to enable notifications
             Utils.openNotificationSettings(this);
         }
-        // Handle navigation to author books from AudiobookDetailActivity
-        //handleAuthorNavigation();
-
-        View layout = binding.getRoot();
-        dialogMenu.showAtCenter(layout);
     }
     /**
      * Handle navigation to AuthorAllBooksFragment from AudiobookDetailActivity
      */
     private void handleAuthorNavigation() {
-        if (getIntent() != null && getIntent().hasExtra("navigate_to_author")) {
+        if (navController != null && getIntent() != null
+                && getIntent().getBooleanExtra("navigate_to_author", false)) {
             Log.i("AuthorAllBooksFragment", "head to AuthorAllBooksFragment: ");
             String authorUrl = getIntent().getStringExtra("authorUrl");
             String authorName = getIntent().getStringExtra("authorName");
@@ -106,6 +84,8 @@ import com.skydoves.powermenu.PowerMenu;
 
             // Clear the extra to prevent re-navigation
             getIntent().removeExtra("navigate_to_author");
+            getIntent().removeExtra("authorUrl");
+            getIntent().removeExtra("authorName");
         }
     }
     private void initializeDialogMenu() {
@@ -115,13 +95,12 @@ import com.skydoves.powermenu.PowerMenu;
         TextView textView_yes = footerView.findViewById(R.id.textView_yes);
         textView_yes.setOnClickListener(
                 view -> {
-                    Toast.makeText(getBaseContext(), "Yes", Toast.LENGTH_SHORT).show();
                     dialogMenu.dismiss();
+                    finishAffinity();
                 });
         TextView textView_no = footerView.findViewById(R.id.textView_no);
         textView_no.setOnClickListener(
                 view -> {
-                    Toast.makeText(getBaseContext(), "No", Toast.LENGTH_SHORT).show();
                     dialogMenu.dismiss();
                 });
     }
@@ -243,11 +222,10 @@ import com.skydoves.powermenu.PowerMenu;
     public void onBackPressed() {
         if (binding.drawerLayout.isDrawerOpen(GravityCompat.START)) {
             binding.drawerLayout.closeDrawer(GravityCompat.START);
-        } else if (!dialogMenu.isShowing()) {
-            dialogMenu.showAtCenter(binding.getRoot());
-
+        } else if (dialogMenu.isShowing()) {
+            dialogMenu.dismiss();
         } else {
-            super.onBackPressed();
+            dialogMenu.showAtCenter(binding.getRoot());
         }
     }
 
