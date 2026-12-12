@@ -44,4 +44,6 @@
     <color name="white_text">#FFF8E1</color>
     <color name="white_text_secondary">#B0BEC5</color>
     <color name="black">#000000</color>
+    <color name="search_bar_surface">#F2E8D7</color>
+    <color name="search_empty_circle">#FFE0A0</color>
 </resources>

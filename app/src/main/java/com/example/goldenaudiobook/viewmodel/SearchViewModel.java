@@ -86,7 +86,7 @@ public class SearchViewModel extends ViewModel {
                 }
                 isLoading.postValue(false);
                 if (result.isEmpty()) {
-                    error.postValue("No results found for \"" + trimmedQuery + "\"");
+                    error.postValue(null);
                     searchResults.postValue(result);
                 } else {
                     error.postValue(null);

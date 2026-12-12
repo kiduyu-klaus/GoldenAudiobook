@@ -162,6 +162,7 @@ import com.skydoves.powermenu.PowerMenu;
 
             navController.addOnDestinationChangedListener((controller, destination, arguments) -> {
                 int destinationId = destination.getId();
+                binding.toolbar.setVisibility(destinationId == R.id.searchFragment ? View.GONE : View.VISIBLE);
                 if (destinationId == R.id.homeFragment) {
                     binding.toolbar.setTitle(R.string.app_name);
                     binding.bottomNavigation.setSelectedItemId(R.id.bottom_home);

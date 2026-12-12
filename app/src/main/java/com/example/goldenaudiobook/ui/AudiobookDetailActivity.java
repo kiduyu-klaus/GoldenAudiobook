@@ -55,6 +55,7 @@ import java.util.List;
     private boolean isUserSeeking = false;
     private boolean isResumeFromNotification = false;
     private boolean resumeHandled = false;
+    private boolean autoPlayFirstTrack = false;
     private boolean isUpdatingProgress = false;
     private boolean destroyed = false;
     private AudioPlaybackService.PlaybackStateListener playbackStateListener;
@@ -138,6 +139,7 @@ import java.util.List;
                     Integer currentIndex = viewModel.getCurrentTrackIndex().getValue();
                     int trackIndex = currentIndex != null ? currentIndex : 0;
                     playbackService.loadAudiobook(audiobook, trackIndex);
+                    startRequestedTrackIfReady(audiobook);
                     Log.d(TAG, "Loaded audiobook: " + audiobook.getTitle() + " at track: " + trackIndex);
                 }
             }
@@ -167,6 +169,7 @@ import java.util.List;
 
         // Check if this is a notification click resume
         isResumeFromNotification = getIntent().getBooleanExtra("resume_from_notification", false);
+        autoPlayFirstTrack = getIntent().getBooleanExtra("autoplay_first_track", false);
         Log.d(TAG, "Resume from notification: " + isResumeFromNotification);
 
         setupToolbar();
@@ -200,6 +203,18 @@ import java.util.List;
             Toast.makeText(this, "Invalid audiobook", Toast.LENGTH_SHORT).show();
             finish();
         }
+    }
+
+    private void startRequestedTrackIfReady(Audiobook audiobook) {
+        if (!autoPlayFirstTrack || isResumeFromNotification || !serviceBound || playbackService == null) {
+            return;
+        }
+        autoPlayFirstTrack = false;
+        if (audiobook.getAudioUrls() == null || audiobook.getAudioUrls().isEmpty()) {
+            Toast.makeText(this, "No playable tracks are available for this audiobook", Toast.LENGTH_LONG).show();
+            return;
+        }
+        playbackService.playTrack(0);
     }
 
     private void handleResumeFromNotification() {
@@ -376,6 +391,7 @@ import java.util.List;
                     int trackIndex = currentIndex != null ? currentIndex : 0;
                     playbackService.loadAudiobook(audiobook, trackIndex);
                     floatingPlayerViewModel.setCurrentTrackIndex(trackIndex);
+                    startRequestedTrackIfReady(audiobook);
                 }
                 if (isResumeFromNotification && serviceBound && playbackService != null) {
                     handleResumeFromNotification();
