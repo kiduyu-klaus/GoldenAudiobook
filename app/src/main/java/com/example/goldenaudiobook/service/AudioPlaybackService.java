@@ -14,6 +14,7 @@ import android.util.Log;
 
 import androidx.annotation.Nullable;
 import androidx.annotation.OptIn;
+import androidx.core.app.NotificationCompat;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
@@ -82,11 +83,15 @@ public class AudioPlaybackService extends Service {
     };
 
     public void play() {
-        player.play();
+        if (player != null) {
+            player.play();
+        }
     }
 
     public void pause() {
-        player.pause();
+        if (player != null) {
+            player.pause();
+        }
     }
 
     /**
@@ -408,14 +413,51 @@ public class AudioPlaybackService extends Service {
      * Builds the notification for foreground service
      */
     private Notification buildNotification() {
-        try {
-            notificationHelper.getPlayerNotificationManager(player, mediaSession);
-            // The notification is automatically managed by PlayerNotificationManager
-            return null; // PlayerNotificationManager handles notification internally
-        } catch (Exception e) {
-            Log.e(TAG, "Error building notification", e);
+        if (player == null || mediaSession == null) {
             return null;
         }
+
+        Audiobook audiobook = currentAudiobook;
+        String title = audiobook != null ? audiobook.getDisplayTitle() : "Golden Audiobook";
+        String author = audiobook != null ? audiobook.getDisplayAuthor() : "Audio playback";
+        int pendingIntentFlags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            pendingIntentFlags |= PendingIntent.FLAG_IMMUTABLE;
+        }
+
+        Intent contentIntent = new Intent(this, AudiobookDetailActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                .putExtra("resume_from_notification", true);
+        if (audiobook != null) {
+            contentIntent.putExtra(EXTRA_AUDIOBOOK_URL, audiobook.getUrl());
+            contentIntent.putExtra(EXTRA_AUDIOBOOK_TITLE, audiobook.getTitle());
+        }
+
+        Intent toggleIntent = new Intent(this, AudioPlaybackService.class)
+                .setAction(player.isPlaying() ? ACTION_PAUSE : ACTION_PLAY);
+        PendingIntent togglePendingIntent = PendingIntent.getService(
+                this, 1002, toggleIntent, pendingIntentFlags);
+
+        return new NotificationCompat.Builder(this, NotificationHelper.getChannelId())
+                .setSmallIcon(com.example.goldenaudiobook.R.drawable.ic_notification)
+                .setContentTitle(title)
+                .setContentText(author)
+                .setContentIntent(PendingIntent.getActivity(
+                        this, 1003, contentIntent, pendingIntentFlags))
+                .setCategory(NotificationCompat.CATEGORY_TRANSPORT)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .setOnlyAlertOnce(true)
+                .setOngoing(player.isPlaying())
+                .addAction(new NotificationCompat.Action.Builder(
+                        player.isPlaying()
+                                ? com.example.goldenaudiobook.R.drawable.ic_pause
+                                : com.example.goldenaudiobook.R.drawable.ic_play,
+                        player.isPlaying() ? "Pause" : "Play",
+                        togglePendingIntent).build())
+                .setStyle(new androidx.media.app.NotificationCompat.MediaStyle()
+                        .setMediaSession(mediaSession.getSessionCompatToken())
+                        .setShowActionsInCompactView(0))
+                .build();
     }
 
     /**

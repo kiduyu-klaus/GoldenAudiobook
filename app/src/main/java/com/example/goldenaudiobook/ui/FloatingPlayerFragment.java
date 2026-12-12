@@ -19,6 +19,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.util.UnstableApi;
@@ -86,7 +87,6 @@ import com.example.goldenaudiobook.viewmodel.FloatingPlayerViewModel;
                         if (getActivity() != null) {
                             getActivity().runOnUiThread(() -> {
                                 Log.d(TAG, "Playback state changed: " + isPlaying);
-                                playbackService.getPlayer().play();
                                 viewModel.setIsPlaying(isPlaying);
                                 updatePlayPauseButtons(isPlaying);
 
@@ -178,8 +178,7 @@ import com.example.goldenaudiobook.viewmodel.FloatingPlayerViewModel;
         // Play/Pause button
         miniBinding.playPauseButton.setOnClickListener(v -> {
             Log.d(TAG, "Mini player play/pause clicked");
-            playbackService.getPlayer().play();
-            //viewModel.togglePlayPause();
+            viewModel.togglePlayPause();
         });
 
         // Close button
@@ -272,7 +271,7 @@ import com.example.goldenaudiobook.viewmodel.FloatingPlayerViewModel;
     private void bindPlaybackService() {
         // Start the service first to ensure it's running
         Intent serviceIntent = new Intent(requireContext(), AudioPlaybackService.class);
-        requireContext().startService(serviceIntent);
+        ContextCompat.startForegroundService(requireContext(), serviceIntent);
 
         // Then bind to it
         requireContext().bindService(serviceIntent, serviceConnection, Context.BIND_AUTO_CREATE);

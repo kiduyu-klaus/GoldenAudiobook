@@ -312,7 +312,7 @@ import java.util.List;
     private void bindPlaybackService() {
         // Start the service first to ensure it's running
         Intent serviceIntent = new Intent(this, AudioPlaybackService.class);
-        startService(serviceIntent);
+        ContextCompat.startForegroundService(this, serviceIntent);
 
         // Then bind to it
         bindService(serviceIntent, serviceConnection, Context.BIND_AUTO_CREATE);
