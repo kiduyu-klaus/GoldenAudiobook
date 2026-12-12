@@ -17,6 +17,7 @@ import androidx.annotation.OptIn;
 import androidx.core.app.NotificationCompat;
 import androidx.core.content.ContextCompat;
 import androidx.media3.common.MediaItem;
+import androidx.media3.common.MediaMetadata;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
 import androidx.media3.common.util.UnstableApi;
@@ -71,6 +72,8 @@ public class AudioPlaybackService extends Service {
     private int currentTrackIndex = 0;
     private final Set<PlaybackStateListener> playbackStateListeners = new CopyOnWriteArraySet<>();
     private final Handler positionUpdateHandler = new Handler(Looper.getMainLooper());
+    private final Handler sleepTimerHandler = new Handler(Looper.getMainLooper());
+    private final Runnable sleepTimerRunnable = this::pause;
     private final Runnable positionUpdateRunnable = new Runnable() {
         @Override
         public void run() {
@@ -110,6 +113,7 @@ public class AudioPlaybackService extends Service {
         void onMediaItemTransition(int currentIndex);
         void onPlayerError(String error);
         void onPlaybackPositionChanged(long position, long duration);
+        default void onAudiobookChanged(Audiobook audiobook) { }
     }
 
     /**
@@ -174,6 +178,7 @@ public class AudioPlaybackService extends Service {
 
                 // Notify listener
                 notifyPlaybackStateChanged(isPlaying);
+                if (foregroundServiceStarted) promoteToForeground();
             }
 
             @Override
@@ -182,6 +187,8 @@ public class AudioPlaybackService extends Service {
                 currentTrackIndex = player.getCurrentMediaItemIndex();
 
                 notifyMediaItemTransition(currentTrackIndex);
+                if (notificationHelper != null) notificationHelper.updateAudiobook(currentAudiobook);
+                if (foregroundServiceStarted) promoteToForeground();
             }
 
             @Override
@@ -374,6 +381,7 @@ public class AudioPlaybackService extends Service {
 
         // Stop position updates
         positionUpdateHandler.removeCallbacks(positionUpdateRunnable);
+        sleepTimerHandler.removeCallbacks(sleepTimerRunnable);
 
         // Release resources
         if (notificationHelper != null) {
@@ -429,8 +437,9 @@ public class AudioPlaybackService extends Service {
         }
 
         Audiobook audiobook = currentAudiobook;
-        String title = audiobook != null ? audiobook.getDisplayTitle() : "Golden Audiobook";
+        String title = getCurrentTrackTitle();
         String author = audiobook != null ? audiobook.getDisplayAuthor() : "Audio playback";
+        String bookTitle = audiobook != null ? audiobook.getDisplayTitle() : "Golden Audiobook";
         int pendingIntentFlags = PendingIntent.FLAG_UPDATE_CURRENT;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             pendingIntentFlags |= PendingIntent.FLAG_IMMUTABLE;
@@ -452,7 +461,7 @@ public class AudioPlaybackService extends Service {
         return new NotificationCompat.Builder(this, NotificationHelper.getChannelId())
                 .setSmallIcon(com.example.goldenaudiobook.R.drawable.ic_notification)
                 .setContentTitle(title)
-                .setContentText(author)
+                .setContentText(bookTitle + " · " + author)
                 .setContentIntent(PendingIntent.getActivity(
                         this, 1003, contentIntent, pendingIntentFlags))
                 .setCategory(NotificationCompat.CATEGORY_TRANSPORT)
@@ -460,15 +469,40 @@ public class AudioPlaybackService extends Service {
                 .setOnlyAlertOnce(true)
                 .setOngoing(player.isPlaying())
                 .addAction(new NotificationCompat.Action.Builder(
+                        com.example.goldenaudiobook.R.drawable.ic_previous,
+                        "Previous chapter",
+                        createActionPendingIntent(ACTION_PREVIOUS, 1004)).build())
+                .addAction(new NotificationCompat.Action.Builder(
                         player.isPlaying()
                                 ? com.example.goldenaudiobook.R.drawable.ic_pause
                                 : com.example.goldenaudiobook.R.drawable.ic_play,
                         player.isPlaying() ? "Pause" : "Play",
                         togglePendingIntent).build())
+                .addAction(new NotificationCompat.Action.Builder(
+                        com.example.goldenaudiobook.R.drawable.ic_next,
+                        "Next chapter",
+                        createActionPendingIntent(ACTION_NEXT, 1005)).build())
                 .setStyle(new androidx.media.app.NotificationCompat.MediaStyle()
                         .setMediaSession(mediaSession.getSessionCompatToken())
-                        .setShowActionsInCompactView(0))
+                        .setShowActionsInCompactView(0, 1, 2))
+                .setLargeIcon(notificationHelper != null ? notificationHelper.getCurrentCoverBitmap() : null)
                 .build();
+    }
+
+    private String getCurrentTrackTitle() {
+        if (currentAudiobook != null && currentAudiobook.getTrackNames() != null
+                && currentTrackIndex >= 0 && currentTrackIndex < currentAudiobook.getTrackNames().size()) {
+            String chapter = currentAudiobook.getTrackNames().get(currentTrackIndex);
+            if (chapter != null && !chapter.trim().isEmpty()) return chapter;
+        }
+        return currentAudiobook != null ? "Chapter " + (currentTrackIndex + 1) : "Golden Audiobook";
+    }
+
+    private PendingIntent createActionPendingIntent(String action, int requestCode) {
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) flags |= PendingIntent.FLAG_IMMUTABLE;
+        Intent intent = new Intent(this, AudioPlaybackService.class).setAction(action);
+        return PendingIntent.getService(this, requestCode, intent, flags);
     }
 
     /**
@@ -527,6 +561,8 @@ public class AudioPlaybackService extends Service {
         this.currentAudiobook = audiobook;
         this.currentTrackIndex = 0;
 
+        notifyAudiobookChanged(audiobook);
+
         if (notificationHelper != null) {
             notificationHelper.updateAudiobook(audiobook);
         }
@@ -540,6 +576,7 @@ public class AudioPlaybackService extends Service {
         this.currentTrackIndex = trackIndex;
 
         if (audiobook != null && audiobook.getAudioUrls() != null && !audiobook.getAudioUrls().isEmpty()) {
+            notifyAudiobookChanged(audiobook);
             // Clear existing media items
             player.clearMediaItems();
 
@@ -548,11 +585,22 @@ public class AudioPlaybackService extends Service {
                 String audioUrl = audiobook.getAudioUrls().get(i);
                 String trackName = audiobook.getTrackNames() != null && i < audiobook.getTrackNames().size()
                         ? audiobook.getTrackNames().get(i)
-                        : "Track " + (i + 1);
+                        : "Chapter " + (i + 1);
+                if (trackName == null || trackName.trim().isEmpty()) {
+                    trackName = "Chapter " + (i + 1);
+                }
 
+                MediaMetadata.Builder metadataBuilder = new MediaMetadata.Builder()
+                        .setTitle(trackName)
+                        .setArtist(audiobook.getDisplayTitle())
+                        .setAlbumTitle(audiobook.getDisplayAuthor());
+                if (audiobook.getImageUrl() != null && !audiobook.getImageUrl().isEmpty()) {
+                    metadataBuilder.setArtworkUri(Uri.parse(audiobook.getImageUrl()));
+                }
                 MediaItem mediaItem = new MediaItem.Builder()
                         .setUri(Uri.parse(audioUrl))
                         .setMediaId(audioUrl)
+                        .setMediaMetadata(metadataBuilder.build())
                         .setTag(i)
                         .build();
                 player.addMediaItem(mediaItem);
@@ -583,6 +631,9 @@ public class AudioPlaybackService extends Service {
         this.currentTrackIndex = trackIndex;
 
         if (audiobook != null && audioUrls != null && !audioUrls.isEmpty()) {
+            audiobook.setAudioUrls(new ArrayList<>(audioUrls));
+            audiobook.setTrackNames(trackNames != null ? new ArrayList<>(trackNames) : new ArrayList<>());
+            notifyAudiobookChanged(audiobook);
             // Clear existing media items
             player.clearMediaItems();
 
@@ -591,11 +642,22 @@ public class AudioPlaybackService extends Service {
                 String audioUrl = audioUrls.get(i);
                 String trackName = trackNames != null && i < trackNames.size()
                         ? trackNames.get(i)
-                        : "Track " + (i + 1);
+                        : "Chapter " + (i + 1);
+                if (trackName == null || trackName.trim().isEmpty()) {
+                    trackName = "Chapter " + (i + 1);
+                }
 
+                MediaMetadata.Builder metadataBuilder = new MediaMetadata.Builder()
+                        .setTitle(trackName)
+                        .setArtist(audiobook.getDisplayTitle())
+                        .setAlbumTitle(audiobook.getDisplayAuthor());
+                if (audiobook.getImageUrl() != null && !audiobook.getImageUrl().isEmpty()) {
+                    metadataBuilder.setArtworkUri(Uri.parse(audiobook.getImageUrl()));
+                }
                 MediaItem mediaItem = new MediaItem.Builder()
                         .setUri(Uri.parse(audioUrl))
                         .setMediaId(audioUrl)
+                        .setMediaMetadata(metadataBuilder.build())
                         .setTag(i)
                         .build();
                 player.addMediaItem(mediaItem);
@@ -701,6 +763,12 @@ public class AudioPlaybackService extends Service {
         }
     }
 
+    private void notifyAudiobookChanged(Audiobook audiobook) {
+        for (PlaybackStateListener listener : playbackStateListeners) {
+            listener.onAudiobookChanged(audiobook);
+        }
+    }
+
     private void notifyPlayerError(String error) {
         for (PlaybackStateListener listener : playbackStateListeners) {
             listener.onPlayerError(error);
@@ -771,6 +839,19 @@ public class AudioPlaybackService extends Service {
         if (player != null) {
             player.seekTo(positionMs);
         }
+    }
+
+    public void setPlaybackSpeed(float speed) {
+        if (player != null && speed > 0f) player.setPlaybackSpeed(speed);
+    }
+
+    public float getPlaybackSpeed() {
+        return player != null ? player.getPlaybackParameters().speed : 1.0f;
+    }
+
+    public void startSleepTimer(long delayMillis) {
+        sleepTimerHandler.removeCallbacks(sleepTimerRunnable);
+        if (delayMillis > 0L) sleepTimerHandler.postDelayed(sleepTimerRunnable, delayMillis);
     }
 
     /**

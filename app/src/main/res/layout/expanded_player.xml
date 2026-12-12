@@ -1,233 +1,304 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/player_scroll"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/surface"
-    android:orientation="vertical">
+    android:background="@drawable/bg_player_sheet"
+    android:clipToPadding="false"
+    android:fillViewport="true"
+    android:overScrollMode="never">
 
-    <!-- Drag Handle -->
-    <View
-        android:layout_width="40dp"
-        android:layout_height="4dp"
-        android:layout_gravity="center_horizontal"
-        android:layout_marginTop="12dp"
-        android:layout_marginBottom="12dp"
-        android:background="@drawable/bg_category_badge" />
-
-    <!-- Close/Collapse Button -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingHorizontal="16dp">
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:paddingBottom="24dp">
 
-        <ImageButton
-            android:id="@+id/collapse_button"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:src="@drawable/ic_back"
-            app:tint="@color/text_primary"
-            tools:ignore="ContentDescription" />
+        <View
+            android:layout_width="36dp"
+            android:layout_height="4dp"
+            android:layout_marginTop="12dp"
+            android:layout_marginBottom="12dp"
+            android:background="@drawable/bg_category_badge" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="16dp">
+
+            <ImageButton
+                android:id="@+id/collapse_button"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Collapse player"
+                android:padding="10dp"
+                android:src="@drawable/ic_player_collapse"
+                app:tint="@color/player_text" />
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:text="Now playing"
+                android:textColor="@color/player_text"
+                android:textSize="17sp"
+                android:textStyle="bold" />
+
+            <ImageButton
+                android:id="@+id/menu_button"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Show chapters"
+                android:padding="10dp"
+                android:src="@drawable/ic_list"
+                app:tint="@color/player_text" />
+        </LinearLayout>
+
+        <androidx.cardview.widget.CardView
+            android:layout_width="216dp"
+            android:layout_height="216dp"
+            android:layout_marginTop="18dp"
+            app:cardCornerRadius="26dp"
+            app:cardElevation="10dp">
+
+            <ImageView
+                android:id="@+id/album_art_large"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="Audiobook cover"
+                android:scaleType="centerCrop"
+                android:src="@drawable/placeholder_book"
+                tools:ignore="ContentDescription" />
+        </androidx.cardview.widget.CardView>
 
         <TextView
-            android:layout_width="0dp"
+            android:id="@+id/track_title_large"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
+            android:layout_marginTop="18dp"
+            android:ellipsize="end"
             android:gravity="center"
-            android:text="Now Playing"
-            android:textColor="@color/text_primary"
-            android:textSize="16sp"
-            android:textStyle="bold" />
+            android:maxLines="2"
+            android:paddingHorizontal="24dp"
+            android:textColor="@color/player_text"
+            android:textSize="22sp"
+            android:textStyle="bold"
+            tools:text="The Last Lantern" />
 
-        <ImageButton
-            android:id="@+id/menu_button"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:src="@drawable/ic_menu"
-            app:tint="@color/text_primary"
-            tools:ignore="ContentDescription" />
+        <TextView
+            android:id="@+id/track_author_large"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center"
+            android:textColor="@color/player_text_secondary"
+            android:textSize="15sp"
+            tools:text="Ines Calder" />
 
-    </LinearLayout>
+        <TextView
+            android:id="@+id/current_chapter_label"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_player_chapter_pill"
+            android:gravity="center"
+            android:minWidth="112dp"
+            android:paddingHorizontal="14dp"
+            android:text="Chapter 1 of 8"
+            android:textColor="@color/player_text"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            tools:ignore="HardcodedText" />
 
-    <!-- Album Art and Track Info -->
-    <androidx.core.widget.NestedScrollView
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:fillViewport="true">
+        <SeekBar
+            android:id="@+id/seek_bar"
+            android:layout_width="match_parent"
+            android:layout_height="24dp"
+            android:layout_marginStart="24dp"
+            android:layout_marginTop="18dp"
+            android:layout_marginEnd="24dp"
+            android:max="1000"
+            android:progressBackgroundTint="@color/player_progress_track"
+            android:progressTint="@color/player_accent_dark"
+            android:thumbTint="@color/player_accent_dark" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center_horizontal"
-            android:orientation="vertical"
-            android:paddingHorizontal="24dp"
-            android:paddingTop="24dp">
+            android:layout_marginHorizontal="24dp"
+            android:orientation="horizontal">
 
-            <!-- Album Art Large -->
-            <androidx.cardview.widget.CardView
-                android:layout_width="200dp"
-                android:layout_height="200dp"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="8dp">
-
-                <ImageView
-                    android:id="@+id/album_art_large"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:scaleType="centerCrop"
-                    android:src="@drawable/placeholder_book"
-                    tools:ignore="ContentDescription" />
-
-            </androidx.cardview.widget.CardView>
-
-            <!-- Track Title -->
             <TextView
-                android:id="@+id/track_title_large"
-                android:layout_width="match_parent"
+                android:id="@+id/current_time"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
-                android:ellipsize="end"
-                android:gravity="center"
-                android:maxLines="2"
-                android:textColor="@color/text_primary"
-                android:textSize="20sp"
-                android:textStyle="bold"
-                tools:text="The Ember Blade Audiobook" />
+                android:layout_weight="1"
+                android:text="00:00"
+                android:textColor="@color/player_text_secondary"
+                android:textSize="13sp"
+                tools:ignore="HardcodedText" />
 
-            <!-- Author -->
             <TextView
-                android:id="@+id/track_author_large"
-                android:layout_width="match_parent"
+                android:id="@+id/total_time"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:gravity="center"
-                android:textColor="@color/text_secondary"
-                android:textSize="14sp"
-                tools:text="Chris Wooding" />
-
-            <!-- Progress Section -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:id="@+id/current_time"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="12sp"
-                    tools:text="00:00" />
-
-                <SeekBar
-                    android:id="@+id/seek_bar"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginHorizontal="8dp"
-                    android:layout_weight="1"
-                    android:progressTint="@color/primary"
-                    android:thumbTint="@color/primary" />
-
-                <TextView
-                    android:id="@+id/total_time"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="12sp"
-                    tools:text="45:30" />
-
-            </LinearLayout>
-
-            <!-- Playback Controls -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:gravity="center"
-                android:orientation="horizontal">
-
-                <ImageButton
-                    android:id="@+id/replay_button"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:src="@drawable/ic_replay"
-                    app:tint="@color/text_primary"
-                    tools:ignore="ContentDescription" />
-
-                <ImageButton
-                    android:id="@+id/previous_button"
-                    android:layout_width="56dp"
-                    android:layout_height="56dp"
-                    android:layout_marginStart="24dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:src="@drawable/ic_previous"
-                    app:tint="@color/text_primary"
-                    tools:ignore="ContentDescription" />
-
-                <ImageButton
-                    android:id="@+id/play_pause_button_large"
-                    android:layout_width="72dp"
-                    android:layout_height="72dp"
-                    android:layout_marginHorizontal="16dp"
-                    android:background="@drawable/bg_play_button"
-                    android:padding="16dp"
-                    android:src="@drawable/ic_play"
-                    app:tint="@color/on_primary"
-                    tools:ignore="ContentDescription" />
-
-                <ImageButton
-                    android:id="@+id/next_button"
-                    android:layout_width="56dp"
-                    android:layout_height="56dp"
-                    android:layout_marginEnd="24dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:src="@drawable/ic_next"
-                    app:tint="@color/text_primary"
-                    tools:ignore="ContentDescription" />
-
-                <ImageButton
-                    android:id="@+id/stop_button"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:src="@drawable/ic_stop"
-                    app:tint="@color/text_primary"
-                    tools:ignore="ContentDescription" />
-
-            </LinearLayout>
-
-            <!-- Playlist Header -->
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="32dp"
-                android:layout_marginBottom="8dp"
-                android:text="Playlist"
-                android:textColor="@color/text_primary"
-                android:textSize="16sp"
-                android:textStyle="bold" />
-
+                android:text="00:00"
+                android:textColor="@color/player_text_secondary"
+                android:textSize="13sp"
+                tools:ignore="HardcodedText" />
         </LinearLayout>
 
-    </androidx.core.widget.NestedScrollView>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:gravity="center"
+            android:orientation="horizontal">
 
-    <!-- Track List -->
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/track_list"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:clipToPadding="false"
-        android:paddingBottom="16dp"
-        tools:listitem="@layout/item_audio_track" />
+            <ImageButton
+                android:id="@+id/replay_button"
+                android:layout_width="48dp"
+                android:layout_height="52dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Rewind 10 seconds"
+                android:padding="10dp"
+                android:src="@drawable/ic_skip_back_10"
+                app:tint="@color/player_text" />
 
-</LinearLayout>
+            <ImageButton
+                android:id="@+id/previous_button"
+                android:layout_width="48dp"
+                android:layout_height="52dp"
+                android:layout_marginStart="12dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Previous chapter"
+                android:padding="9dp"
+                android:src="@drawable/ic_previous"
+                app:tint="@color/player_text" />
+
+            <ImageButton
+                android:id="@+id/play_pause_button_large"
+                android:layout_width="72dp"
+                android:layout_height="72dp"
+                android:layout_marginHorizontal="14dp"
+                android:background="@drawable/bg_player_main_play"
+                android:contentDescription="Play"
+                android:padding="22dp"
+                android:src="@drawable/ic_play"
+                app:tint="@color/player_play_icon" />
+
+            <ImageButton
+                android:id="@+id/next_button"
+                android:layout_width="48dp"
+                android:layout_height="52dp"
+                android:layout_marginEnd="12dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Next chapter"
+                android:padding="9dp"
+                android:src="@drawable/ic_next"
+                app:tint="@color/player_text" />
+
+            <ImageButton
+                android:id="@+id/forward_button"
+                android:layout_width="48dp"
+                android:layout_height="52dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Skip forward 30 seconds"
+                android:padding="10dp"
+                android:src="@drawable/ic_skip_forward_30"
+                app:tint="@color/player_text" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginHorizontal="24dp"
+            android:layout_marginTop="12dp"
+            android:gravity="center"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/playback_speed_button"
+                android:layout_width="76dp"
+                android:layout_height="48dp"
+                android:layout_marginEnd="8dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minWidth="0dp"
+                android:text="1.0×"
+                android:textAllCaps="false"
+                android:textColor="@color/player_text"
+                android:textSize="13sp"
+                app:backgroundTint="@color/player_control_surface"
+                app:cornerRadius="28dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/sleep_timer_button"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_marginEnd="8dp"
+                android:layout_weight="1"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minWidth="0dp"
+                android:text="Sleep timer"
+                android:textAllCaps="false"
+                android:textColor="@color/player_text"
+                android:textSize="13sp"
+                app:backgroundTint="@color/player_control_surface"
+                app:cornerRadius="28dp"
+                app:icon="@drawable/ic_sleep"
+                app:iconGravity="textStart"
+                app:iconTint="@color/player_text" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/chapters_button"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1.15"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minWidth="0dp"
+                android:text="Chapters"
+                android:textAllCaps="false"
+                android:textColor="@color/player_text"
+                android:textSize="13sp"
+                app:backgroundTint="@color/player_control_surface"
+                app:cornerRadius="28dp"
+                app:icon="@drawable/ic_list"
+                app:iconGravity="textStart"
+                app:iconTint="@color/player_text" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/up_next_header"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="24dp"
+            android:layout_marginTop="22dp"
+            android:layout_marginEnd="24dp"
+            android:layout_marginBottom="8dp"
+            android:fontFamily="sans-serif-medium"
+            android:text="Up next"
+            android:textColor="@color/player_text_secondary"
+            android:textSize="15sp"
+            android:textStyle="normal" />
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/track_list"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:clipToPadding="false"
+            android:nestedScrollingEnabled="false"
+            android:paddingHorizontal="16dp"
+            tools:listitem="@layout/item_audio_track" />
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

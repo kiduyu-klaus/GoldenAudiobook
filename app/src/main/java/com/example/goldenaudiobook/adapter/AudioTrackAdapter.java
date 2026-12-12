@@ -116,11 +116,11 @@ public class AudioTrackAdapter extends ListAdapter<AudioTrack, AudioTrackAdapter
             if (isSelected) {
                 binding.getRoot().setBackgroundResource(R.drawable.bg_selected_track);
                 binding.trackNumber.setBackgroundResource(R.drawable.bg_chapter_number_selected);
-                binding.trackNumber.setTextColor(ContextCompat.getColor(itemView.getContext(), R.color.on_secondary));
+                binding.trackNumber.setTextColor(ContextCompat.getColor(itemView.getContext(), R.color.player_play_icon));
             } else {
-                binding.getRoot().setBackgroundResource(R.drawable.bg_track_item);
+                binding.getRoot().setBackgroundResource(R.drawable.bg_player_chapter_row);
                 binding.trackNumber.setBackgroundResource(R.drawable.bg_track_number);
-                binding.trackNumber.setTextColor(ContextCompat.getColor(itemView.getContext(), R.color.text_primary));
+                binding.trackNumber.setTextColor(ContextCompat.getColor(itemView.getContext(), R.color.player_text));
             }
 
             binding.getRoot().setOnClickListener(v -> {

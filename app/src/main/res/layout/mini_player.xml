@@ -4,9 +4,9 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/mini_player_container"
     android:layout_width="match_parent"
-    android:layout_height="64dp"
+    android:layout_height="72dp"
     android:layout_gravity="bottom"
-    android:background="@color/surface"
+    android:background="@color/player_surface"
     android:clickable="true"
     android:elevation="8dp"
     android:focusable="true"
@@ -14,7 +14,6 @@
     android:visibility="gone"
     tools:visibility="visible">
 
-    <!-- Progress bar at top -->
     <ProgressBar
         android:id="@+id/playback_progress"
         style="@style/Widget.AppCompat.ProgressBar.Horizontal"
@@ -22,7 +21,7 @@
         android:layout_height="3dp"
         android:max="100"
         android:progress="0"
-        android:progressTint="@color/primary" />
+        android:progressTint="@color/player_accent_dark" />
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -32,24 +31,22 @@
         android:orientation="horizontal"
         android:paddingHorizontal="12dp">
 
-        <!-- Album Art -->
         <androidx.cardview.widget.CardView
             android:layout_width="48dp"
             android:layout_height="48dp"
-            app:cardCornerRadius="8dp"
+            app:cardCornerRadius="9dp"
             app:cardElevation="2dp">
 
             <ImageView
                 android:id="@+id/album_art"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
+                android:contentDescription="Audiobook cover"
                 android:scaleType="centerCrop"
                 android:src="@drawable/placeholder_book"
                 tools:ignore="ContentDescription" />
-
         </androidx.cardview.widget.CardView>
 
-        <!-- Track Info -->
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -64,10 +61,10 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:textColor="@color/text_primary"
+                android:textColor="@color/player_text"
                 android:textSize="14sp"
                 android:textStyle="bold"
-                tools:text="The Ember Blade" />
+                tools:text="The Last Lantern" />
 
             <TextView
                 android:id="@+id/track_author"
@@ -76,32 +73,29 @@
                 android:layout_marginTop="2dp"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:textColor="@color/text_secondary"
+                android:textColor="@color/player_text_secondary"
                 android:textSize="12sp"
-                tools:text="Chris Wooding" />
-
+                tools:text="Chapter 1 of 8 · Ines Calder" />
         </LinearLayout>
 
-        <!-- Play/Pause Button -->
         <ImageButton
             android:id="@+id/play_pause_button"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="@drawable/bg_player_mini_button"
+            android:contentDescription="Play"
+            android:padding="12dp"
             android:src="@drawable/ic_play"
-            app:tint="@color/primary"
-            tools:ignore="ContentDescription" />
+            app:tint="@color/player_play_icon" />
 
-        <!-- Close Button -->
         <ImageButton
             android:id="@+id/close_button"
             android:layout_width="40dp"
             android:layout_height="40dp"
             android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Stop playback"
+            android:padding="10dp"
             android:src="@drawable/ic_close"
-            app:tint="@color/text_secondary"
-            tools:ignore="ContentDescription" />
-
+            app:tint="@color/player_text_secondary" />
     </LinearLayout>
-
 </LinearLayout>

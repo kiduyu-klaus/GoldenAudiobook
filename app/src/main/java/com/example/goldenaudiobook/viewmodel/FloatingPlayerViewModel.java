@@ -94,7 +94,8 @@ import java.util.HashMap;
                 for (int i = 0; i < audioUrls.size(); i++) {
                     String name = (trackNames != null && i < trackNames.size())
                             ? trackNames.get(i)
-                            : "Track " + (i + 1);
+                            : "Chapter " + (i + 1);
+                    if (name == null || name.trim().isEmpty()) name = "Chapter " + (i + 1);
                     tracks.add(new AudioTrack(i + 1, name, audioUrls.get(i)));
                 }
                 trackList.postValue(tracks);
@@ -213,7 +214,8 @@ import java.util.HashMap;
             for (int i = 0; i < audiobook.getAudioUrls().size(); i++) {
                 String name = (trackNames != null && i < trackNames.size())
                         ? trackNames.get(i)
-                        : "Track " + (i + 1);
+                        : "Chapter " + (i + 1);
+                if (name == null || name.trim().isEmpty()) name = "Chapter " + (i + 1);
                 tracks.add(new AudioTrack(i + 1, name, audiobook.getAudioUrls().get(i)));
             }
             trackList.setValue(tracks);
@@ -262,6 +264,18 @@ import java.util.HashMap;
         if (playbackService != null && serviceBound) {
             playbackService.seekTo(position);
         }
+    }
+
+    public void setPlaybackSpeed(float speed) {
+        if (playbackService != null && serviceBound) playbackService.setPlaybackSpeed(speed);
+    }
+
+    public float getPlaybackSpeed() {
+        return playbackService != null && serviceBound ? playbackService.getPlaybackSpeed() : 1.0f;
+    }
+
+    public void startSleepTimer(long delayMillis) {
+        if (playbackService != null && serviceBound) playbackService.startSleepTimer(delayMillis);
     }
 
     public void playNextTrack() {
@@ -444,7 +458,8 @@ import java.util.HashMap;
         for (int i = 0; i < audioUrls.size(); i++) {
             String name = (trackNames != null && i < trackNames.size())
                     ? trackNames.get(i)
-                    : "Track " + (i + 1);
+                    : "Chapter " + (i + 1);
+            if (name == null || name.trim().isEmpty()) name = "Chapter " + (i + 1);
             tracks.add(new AudioTrack(i + 1, name, audioUrls.get(i)));
         }
         trackList.postValue(tracks);

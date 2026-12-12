@@ -46,4 +46,14 @@
     <color name="black">#000000</color>
     <color name="search_bar_surface">#F2E8D7</color>
     <color name="search_empty_circle">#FFE0A0</color>
+
+    <color name="player_surface">#FFF9F3</color>
+    <color name="player_text">#211D18</color>
+    <color name="player_text_secondary">#675F56</color>
+    <color name="player_accent">#FFB90B</color>
+    <color name="player_accent_dark">#806000</color>
+    <color name="player_play_icon">#211D18</color>
+    <color name="player_control_surface">#F2E8D7</color>
+    <color name="player_chapter_selected">#FFE8B5</color>
+    <color name="player_progress_track">#E4D9BF</color>
 </resources>

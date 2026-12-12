@@ -80,6 +80,7 @@ import com.example.goldenaudiobook.viewmodel.FloatingPlayerViewModel;
                 viewModel.setCurrentTrackIndex(playbackService.getCurrentTrackIndex());
                 viewModel.setDuration(playbackService.getDuration());
                 viewModel.setCurrentPosition(playbackService.getCurrentPosition());
+                updateMiniPlayerChapter(playbackService.getCurrentTrackIndex());
 
                 // Update play/pause buttons immediately
                 updatePlayPauseButtons(isPlaying);
@@ -112,7 +113,23 @@ import com.example.goldenaudiobook.viewmodel.FloatingPlayerViewModel;
                                 Log.d(TAG, "Media item transition: " + currentIndex);
                                 viewModel.setCurrentTrackIndex(currentIndex);
                                 playlistAdapter.setSelectedPosition(currentIndex);
+                                updateMiniPlayerChapter(currentIndex);
                                 updateExpandedPlayerSeekBar();
+                            });
+                        }
+                    }
+
+                    @Override
+                    public void onAudiobookChanged(Audiobook audiobook) {
+                        if (!viewDestroyed && getActivity() != null) {
+                            getActivity().runOnUiThread(() -> {
+                                if (viewDestroyed || miniBinding == null) return;
+                                viewModel.setCurrentAudiobook(audiobook);
+                                updateMiniPlayerInfo(audiobook);
+                                updateExpandedPlayerInfo(audiobook);
+                                List<AudioTrack> tracks = viewModel.getTrackList().getValue();
+                                playlistAdapter.submitList(tracks);
+                                updateMiniPlayerChapter(playbackService.getCurrentTrackIndex());
                             });
                         }
                     }
@@ -232,10 +249,12 @@ import com.example.goldenaudiobook.viewmodel.FloatingPlayerViewModel;
             }
         });
 
-        expandedView.findViewById(R.id.stop_button).setOnClickListener(v -> {
-            viewModel.stopPlayback();
-            viewModel.setExpanded(false);
-            hideExpandedPlayer();
+        expandedView.findViewById(R.id.forward_button).setOnClickListener(v -> {
+            long position = viewModel.getCurrentPositionSafe();
+            Long duration = viewModel.getDuration().getValue();
+            long target = position + 30_000L;
+            if (duration != null && duration > 0) target = Math.min(target, duration);
+            viewModel.seekTo(target);
         });
 
         // SeekBar
@@ -303,6 +322,7 @@ import com.example.goldenaudiobook.viewmodel.FloatingPlayerViewModel;
         viewModel.getCurrentTrackIndex().observe(getViewLifecycleOwner(), index -> {
             if (index != null && index >= 0) {
                 playlistAdapter.setSelectedPosition(index);
+                updateMiniPlayerChapter(index);
             }
         });
 
@@ -347,15 +367,26 @@ import com.example.goldenaudiobook.viewmodel.FloatingPlayerViewModel;
 
     private void updateMiniPlayerInfo(Audiobook audiobook) {
         miniBinding.trackTitle.setText(audiobook.getDisplayTitle());
-        miniBinding.trackAuthor.setText(audiobook.getDisplayAuthor());
+        Integer index = viewModel.getCurrentTrackIndex().getValue();
+        updateMiniPlayerChapter(index != null ? index : 0);
 
-        if (audiobook.getImageUrl() != null && !audiobook.getImageUrl().isEmpty()) {
-            Glide.with(this)
-                    .load(audiobook.getImageUrl())
-                    .placeholder(R.drawable.placeholder_book)
-                    .error(R.drawable.placeholder_book)
-                    .into(miniBinding.albumArt);
-        }
+        Glide.with(this)
+                .load(audiobook.getImageUrl())
+                .placeholder(R.drawable.placeholder_book)
+                .error(R.drawable.placeholder_book)
+                .into(miniBinding.albumArt);
+    }
+
+    private void updateMiniPlayerChapter(int index) {
+        if (miniBinding == null || viewModel == null) return;
+        Audiobook audiobook = viewModel.getCurrentAudiobook().getValue();
+        if (audiobook == null) return;
+        int count = audiobook.getAudioUrls() != null ? audiobook.getAudioUrls().size() : 0;
+        int safeIndex = count > 0 ? Math.max(0, Math.min(index, count - 1)) : 0;
+        List<String> names = audiobook.getTrackNames();
+        String chapterName = count > 0 && names != null && safeIndex < names.size()
+                ? names.get(safeIndex) : (count > 0 ? "Chapter " + (safeIndex + 1) : "Ready to play");
+        miniBinding.trackAuthor.setText(chapterName + " · " + audiobook.getDisplayAuthor());
     }
 
     private void updateExpandedPlayerInfo(Audiobook audiobook) {
@@ -369,7 +400,7 @@ import com.example.goldenaudiobook.viewmodel.FloatingPlayerViewModel;
         if (authorLarge != null) {
             authorLarge.setText(audiobook.getDisplayAuthor());
         }
-        if (albumArtLarge != null && audiobook.getImageUrl() != null && !audiobook.getImageUrl().isEmpty()) {
+        if (albumArtLarge != null) {
             Glide.with(this)
                     .load(audiobook.getImageUrl())
                     .placeholder(R.drawable.placeholder_book)

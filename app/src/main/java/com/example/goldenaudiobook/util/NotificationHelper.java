@@ -90,14 +90,18 @@ public class NotificationHelper {
                     new PlayerNotificationManager.MediaDescriptionAdapter() {
                         @Override
                         public CharSequence getCurrentContentTitle(Player player) {
-                            return currentAudiobook != null ?
-                                    currentAudiobook.getDisplayTitle() : "Audiobook";
+                            CharSequence chapter = player.getCurrentMediaItem() != null
+                                    ? player.getCurrentMediaItem().mediaMetadata.title : null;
+                            if (chapter != null && chapter.length() > 0) return chapter;
+                            return currentAudiobook != null
+                                    ? "Chapter " + (player.getCurrentMediaItemIndex() + 1) : "Audiobook";
                         }
 
                         @Override
                         public CharSequence getCurrentContentText(Player player) {
-                            return currentAudiobook != null ?
-                                    currentAudiobook.getDisplayAuthor() : "Playing";
+                            return currentAudiobook != null
+                                    ? currentAudiobook.getDisplayTitle() + " · " + currentAudiobook.getDisplayAuthor()
+                                    : "Playing";
                         }
 
                         @Nullable
@@ -328,5 +332,10 @@ public class NotificationHelper {
      */
     public Audiobook getCurrentAudiobook() {
         return currentAudiobook;
+    }
+
+    @Nullable
+    public Bitmap getCurrentCoverBitmap() {
+        return currentCoverBitmap;
     }
 }
