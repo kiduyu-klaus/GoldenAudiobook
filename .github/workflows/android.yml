@@ -32,7 +32,11 @@ jobs:
           java-version: '17'
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+        with:
+          # v3 defaulted to the removed "tools" package. Install only the
+          # required SDK packages explicitly in the following step.
+          packages: ''
 
       - name: Install Android SDK packages
         run: |
