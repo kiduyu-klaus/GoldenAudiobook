@@ -5,6 +5,6 @@
         android:centerColor="#86A8C2"
         android:centerY="0.68"
         android:endColor="#FFF9F3"
-        android:startColor="#28577B"
+        android:startColor="@color/detail_hero_start"
         android:type="linear" />
 </shape>

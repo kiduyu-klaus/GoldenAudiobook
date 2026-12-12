@@ -28,6 +28,7 @@
     <color name="category_icon_surface">#FFF8EC</color>
     <color name="bottom_nav_surface">#F5ECDD</color>
     <color name="detail_card_background">#F4ECD9</color>
+    <color name="detail_hero_start">#28577B</color>
     <color name="detail_button_secondary">#FFE1A3</color>
     <color name="detail_player_background">#38291E</color>
     <color name="detail_player_control">#574432</color>

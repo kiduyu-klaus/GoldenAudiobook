@@ -158,6 +158,7 @@ import com.skydoves.powermenu.PowerMenu;
 
     private void setupToolbar() {
         setSupportActionBar(binding.toolbar);
+        setStatusBarAppearance(R.color.background, true);
         // Set navigation bar color
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             Window window = getWindow();
@@ -166,6 +167,19 @@ import com.skydoves.powermenu.PowerMenu;
                     ContextCompat.getColor(this, R.color.bottom_nav_surface)
             );
 
+        }
+    }
+
+    private void setStatusBarAppearance(int colorResId, boolean useDarkIcons) {
+        getWindow().setStatusBarColor(ContextCompat.getColor(this, colorResId));
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            int flags = getWindow().getDecorView().getSystemUiVisibility();
+            if (useDarkIcons) {
+                flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+            } else {
+                flags &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+            }
+            getWindow().getDecorView().setSystemUiVisibility(flags);
         }
     }
 
@@ -208,6 +222,11 @@ import com.skydoves.powermenu.PowerMenu;
             navController.addOnDestinationChangedListener((controller, destination, arguments) -> {
                 int destinationId = destination.getId();
                 binding.toolbar.setVisibility(destinationId == R.id.searchFragment ? View.GONE : View.VISIBLE);
+                boolean usesColoredToolbar = destinationId == R.id.categoryAudiobooksFragment
+                        || destinationId == R.id.authorAllBooksFragment;
+                setStatusBarAppearance(
+                        usesColoredToolbar ? R.color.primary : R.color.background,
+                        true);
                 if (destinationId == R.id.homeFragment) {
                     binding.toolbar.setTitle(R.string.app_name);
                     binding.bottomNavigation.setSelectedItemId(R.id.bottom_home);

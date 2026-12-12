@@ -130,6 +130,12 @@ public class AudiobookDetailActivity extends AppCompatActivity {
     }
 
     private void setupToolbar() {
+        getWindow().setStatusBarColor(ContextCompat.getColor(this, R.color.detail_hero_start));
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
+            int flags = getWindow().getDecorView().getSystemUiVisibility();
+            flags &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+            getWindow().getDecorView().setSystemUiVisibility(flags);
+        }
         getWindow().setNavigationBarColor(ContextCompat.getColor(this, R.color.background));
         binding.btnBack.setOnClickListener(v -> finish());
         binding.btnBookmark.setOnClickListener(v -> {
