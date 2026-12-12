@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel;
 import com.example.goldenaudiobook.data.AudiobookRepository;
 import com.example.goldenaudiobook.model.Audiobook;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -79,31 +80,43 @@ public class CategoryAudiobooksViewModel extends ViewModel {
      * Load next page of category audiobooks (Older Posts)
      */
     public void loadNextPage() {
-        if (nextPageUrl != null && !nextPageUrl.isEmpty()) {
-            isLoading.setValue(true);
-            error.setValue(null);
-
-            repository.getCategoryAudiobooksPage(
-                    currentCategoryUrl,
-                    nextPageUrl,
-                    new AudiobookRepository.DataCallback<List<Audiobook>>() {
-                        @Override
-                        public void onSuccess(List<Audiobook> data) {
-                            audiobooks.postValue(data);
-                            isLoading.postValue(false);
-                            // Check for more pages
-                            String newNextUrl = repository.getCategoryNextPageUrl();
-                            hasNextPage.postValue(newNextUrl != null && !newNextUrl.isEmpty());
-                            nextPageUrl = newNextUrl;
-                        }
-
-                        @Override
-                        public void onError(Exception e) {
-                            error.postValue(e.getMessage());
-                            isLoading.postValue(false);
-                        }
-                    });
+        if (Boolean.TRUE.equals(isLoading.getValue())
+                || nextPageUrl == null || nextPageUrl.isEmpty()) {
+            return;
         }
+
+        String requestedPageUrl = nextPageUrl;
+        isLoading.setValue(true);
+        error.setValue(null);
+
+        repository.getCategoryAudiobooksPage(
+                currentCategoryUrl,
+                requestedPageUrl,
+                new AudiobookRepository.DataCallback<List<Audiobook>>() {
+                    @Override
+                    public void onSuccess(List<Audiobook> data) {
+                        List<Audiobook> combined = new ArrayList<>();
+                        List<Audiobook> existing = audiobooks.getValue();
+                        if (existing != null) {
+                            combined.addAll(existing);
+                        }
+                        if (data != null) {
+                            combined.addAll(data);
+                        }
+                        audiobooks.postValue(combined);
+                        isLoading.postValue(false);
+                        // Check for more pages
+                        String newNextUrl = repository.getCategoryNextPageUrl();
+                        hasNextPage.postValue(newNextUrl != null && !newNextUrl.isEmpty());
+                        nextPageUrl = newNextUrl;
+                    }
+
+                    @Override
+                    public void onError(Exception e) {
+                        error.postValue(e.getMessage());
+                        isLoading.postValue(false);
+                    }
+                });
     }
 
     /**
