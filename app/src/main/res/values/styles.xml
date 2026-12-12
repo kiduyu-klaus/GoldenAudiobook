@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="GoldenAudiobookActiveIndicator">
+    <style name="KiduyuAudiobooksActiveIndicator">
         <item name="android:width">64dp</item>
         <item name="android:height">34dp</item>
         <item name="android:color">@color/category_yellow</item>
         <item name="marginHorizontal">8dp</item>
-        <item name="shapeAppearance">@style/GoldenAudiobookActiveIndicatorShape</item>
+        <item name="shapeAppearance">@style/KiduyuAudiobooksActiveIndicatorShape</item>
     </style>
-    <style name="GoldenAudiobookActiveIndicatorShape">
+    <style name="KiduyuAudiobooksActiveIndicatorShape">
         <item name="cornerFamily">rounded</item>
         <item name="cornerSize">17dp</item>
     </style>

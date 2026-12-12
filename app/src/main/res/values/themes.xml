@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Base application theme -->
-    <style name="Theme.GoldenAudiobook" parent="Theme.Material3.Light.NoActionBar">
+    <style name="Theme.KiduyuAudiobooks" parent="Theme.Material3.Light.NoActionBar">
         <item name="colorPrimary">@color/primary</item>
         <item name="colorPrimaryVariant">@color/primary_variant</item>
         <item name="colorOnPrimary">@color/on_primary</item>
@@ -19,7 +19,7 @@
         <item name="android:windowLightNavigationBar">true</item>
     </style>
 
-    <style name="Theme.GoldenAudiobook.NoActionBar" parent="Theme.GoldenAudiobook">
+    <style name="Theme.KiduyuAudiobooks.NoActionBar" parent="Theme.KiduyuAudiobooks">
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
     </style>
@@ -81,7 +81,7 @@
         <item name="android:paddingBottom">12dp</item>
     </style>
 
-    <style name="Theme.GoldenAudiobook.Splash" parent="Theme.Material3.Dark.NoActionBar">
+    <style name="Theme.KiduyuAudiobooks.Splash" parent="Theme.Material3.Dark.NoActionBar">
         <item name="android:windowBackground">@color/splash_background</item>
         <item name="android:statusBarColor">@color/splash_background</item>
         <item name="android:navigationBarColor">@color/splash_background</item>

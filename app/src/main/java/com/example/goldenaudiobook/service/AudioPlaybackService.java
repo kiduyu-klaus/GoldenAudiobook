@@ -454,7 +454,7 @@ public class AudioPlaybackService extends Service {
         Audiobook audiobook = currentAudiobook;
         String title = getCurrentTrackTitle();
         String author = audiobook != null ? audiobook.getDisplayAuthor() : "Audio playback";
-        String bookTitle = audiobook != null ? audiobook.getDisplayTitle() : "Golden Audiobook";
+        String bookTitle = audiobook != null ? audiobook.getDisplayTitle() : "Kiduyu Audiobooks";
         int pendingIntentFlags = PendingIntent.FLAG_UPDATE_CURRENT;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             pendingIntentFlags |= PendingIntent.FLAG_IMMUTABLE;
@@ -510,7 +510,7 @@ public class AudioPlaybackService extends Service {
             String chapter = currentAudiobook.getTrackNames().get(currentTrackIndex);
             if (chapter != null && !chapter.trim().isEmpty()) return chapter;
         }
-        return currentAudiobook != null ? "Chapter " + (currentTrackIndex + 1) : "Golden Audiobook";
+        return currentAudiobook != null ? "Chapter " + (currentTrackIndex + 1) : "Kiduyu Audiobooks";
     }
 
     private PendingIntent createActionPendingIntent(String action, int requestCode) {

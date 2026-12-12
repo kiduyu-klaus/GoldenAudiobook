@@ -132,7 +132,7 @@ public class LibraryFragment extends Fragment implements AudiobookAdapter.OnAudi
                 loadLibrary();
                 showMessage("Library backup restored");
             } else {
-                showMessage("This is not a valid Golden Audiobook backup");
+                showMessage("This is not a valid Kiduyu Audiobooks backup");
             }
         } catch (IOException | RuntimeException e) {
             showMessage("Could not restore library backup");

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Golden Audiobook</string>
+    <string name="app_name">Kiduyu Audiobooks</string>
     <string name="home">Home</string>
     <string name="categories">Categories</string>
     <string name="random_audiobooks">Random Audiobooks</string>

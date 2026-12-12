@@ -3,9 +3,9 @@ package com.example.goldenaudiobook;
 import android.app.Application;
 
 /**
- * Application class for Golden Audiobook app
+ * Application class for Kiduyu Audiobooks app
  */
-public class GoldenAudiobookApp extends Application {
+public class KiduyuAudiobooksApp extends Application {
 
     @Override
     public void onCreate() {

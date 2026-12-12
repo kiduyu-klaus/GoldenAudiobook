@@ -30,7 +30,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/** Search screen styled after the supplied Golden Audiobook mockups. */
+/** Search screen styled after the supplied Kiduyu Audiobooks mockups. */
 public class SearchFragment extends Fragment {
 
     private enum SearchFilter { ALL, TITLES, AUTHORS, GENRES }

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Golden Audiobook - Icon Generator Script
+Kiduyu Audiobooks - Icon Generator Script
 
 This script generates launcher icons in all required sizes from SVG source files.
 It can output PNG or JPG format icons.
@@ -40,7 +40,7 @@ except ImportError:
 
 
 class IconGenerator:
-    """Generator for Golden Audiobook app icons."""
+    """Generator for Kiduyu Audiobooks app icons."""
     
     # App branding colors
     BACKGROUND_COLOR = "#FFC107"  # Golden Amber
@@ -73,7 +73,7 @@ class IconGenerator:
         Args:
             output_format: 'png' or 'jpg'
         """
-        print("Golden Audiobook - Icon Generator")
+        print("Kiduyu Audiobooks - Icon Generator")
         print("=" * 50)
         print(f"Output format: {output_format.upper()}")
         print(f"Project root: {self.project_root}")
@@ -245,7 +245,7 @@ class IconGenerator:
 def main():
     """Main entry point."""
     parser = argparse.ArgumentParser(
-        description="Golden Audiobook - Icon Generator",
+        description="Kiduyu Audiobooks - Icon Generator",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:

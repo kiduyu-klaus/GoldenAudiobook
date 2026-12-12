@@ -175,7 +175,7 @@ jobs:
           gh release create "${RELEASE_TAG}" \
             "${{ steps.apk.outputs.path }}" \
             --repo "${GITHUB_REPOSITORY}" \
-            --title "Golden Audiobook build ${GITHUB_RUN_NUMBER}" \
+            --title "Kiduyu Audiobooks build ${GITHUB_RUN_NUMBER}" \
             --notes-file release-notes.md \
             --latest
 

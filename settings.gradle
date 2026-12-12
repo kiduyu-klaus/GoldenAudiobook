@@ -15,5 +15,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "GoldenAudiobook"
+rootProject.name = "KiduyuAudiobooks"
 include ':app'

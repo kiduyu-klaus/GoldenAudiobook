@@ -56,19 +56,15 @@ public final class PlaybackLibrary {
         JSONArray updated = new JSONArray();
         JSONObject entry = createEntry(audiobook, trackIndex, position, duration,
                 System.currentTimeMillis());
-        try {
-            updated.put(entry);
-            for (int i = 0; i < existing.length() && updated.length() < MAX_ENTRIES; i++) {
-                JSONObject candidate = existing.optJSONObject(i);
-                if (candidate == null || audiobook.getUrl().equals(candidate.optString("url"))) {
-                    continue;
-                }
-                updated.put(candidate);
+        updated.put(entry);
+        for (int i = 0; i < existing.length() && updated.length() < MAX_ENTRIES; i++) {
+            JSONObject candidate = existing.optJSONObject(i);
+            if (candidate == null || audiobook.getUrl().equals(candidate.optString("url"))) {
+                continue;
             }
-            writeEntries(context, updated);
-        } catch (JSONException ignored) {
-            // A malformed individual entry should never interrupt playback.
+            updated.put(candidate);
         }
+        writeEntries(context, updated);
     }
 
     public static synchronized void saveProgress(Context context, String audiobookUrl,
@@ -117,7 +113,11 @@ public final class PlaybackLibrary {
         } catch (JSONException ignored) {
             // The keys and values above are always JSON-compatible.
         }
-        return backup.toString(2);
+        try {
+            return backup.toString(2);
+        } catch (JSONException ignored) {
+            return backup.toString();
+        }
     }
 
     /**

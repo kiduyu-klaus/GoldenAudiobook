@@ -18,7 +18,7 @@ import com.example.goldenaudiobook.ui.MainActivity;
 
 /**
  * Beautiful modern splash activity with golden-themed animations
- * Serves as the elegant entry point to the Golden Audiobook experience
+ * Serves as the elegant entry point to the Kiduyu Audiobooks experience
  */
 public class SplashActivity extends AppCompatActivity {
 
