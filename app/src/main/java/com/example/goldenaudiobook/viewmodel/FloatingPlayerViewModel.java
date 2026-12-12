@@ -72,6 +72,7 @@ import java.util.HashMap;
             String imageUrl = prefs.getString(KEY_CURRENT_AUDIOBOOK_IMAGE, "");
             int trackIndex = prefs.getInt(KEY_CURRENT_TRACK_INDEX, 0);
             long position = prefs.getLong(KEY_PLAYBACK_POSITION, 0);
+            boolean wasPlaying = prefs.getBoolean(KEY_IS_PLAYING, false);
 
             Audiobook audiobook = new Audiobook();
             audiobook.setUrl(audiobookUrl);
@@ -100,8 +101,10 @@ import java.util.HashMap;
             }
 
             currentAudiobook.postValue(audiobook);
-            currentTrackIndex.postValue(trackIndex);
+            int trackCount = audiobook.getAudioUrls() != null ? audiobook.getAudioUrls().size() : 0;
+            currentTrackIndex.postValue(normalizeTrackIndex(trackIndex, trackCount));
             currentPosition.postValue(position);
+            isPlaying.postValue(wasPlaying);
             isPlayerVisible.postValue(true);
         }
     }
@@ -152,6 +155,11 @@ import java.util.HashMap;
                         .putString(KEY_AUDIO_URLS, audioUrls.toString())
                         .putString(KEY_TRACK_NAMES, trackNames.toString())
                         .apply();
+            } else {
+                prefs.edit()
+                        .remove(KEY_AUDIO_URLS)
+                        .remove(KEY_TRACK_NAMES)
+                        .apply();
             }
         }
     }
@@ -186,8 +194,18 @@ import java.util.HashMap;
     }
 
     public void setCurrentAudiobook(Audiobook audiobook) {
+        Audiobook previous = currentAudiobook.getValue();
+        boolean changedBook = previous != null && audiobook != null
+                && previous.getUrl() != null && !previous.getUrl().equals(audiobook.getUrl());
         currentAudiobook.setValue(audiobook);
         isPlayerVisible.setValue(audiobook != null);
+
+        if (changedBook) {
+            currentTrackIndex.setValue(0);
+            currentPosition.setValue(0L);
+            duration.setValue(0L);
+            isPlaying.setValue(false);
+        }
 
         if (audiobook != null && audiobook.getAudioUrls() != null) {
             List<AudioTrack> tracks = new ArrayList<>();
@@ -205,7 +223,10 @@ import java.util.HashMap;
     }
 
     public void setCurrentTrackIndex(int index) {
-        currentTrackIndex.setValue(index);
+        Audiobook audiobook = currentAudiobook.getValue();
+        int trackCount = audiobook != null && audiobook.getAudioUrls() != null
+                ? audiobook.getAudioUrls().size() : 0;
+        currentTrackIndex.setValue(normalizeTrackIndex(index, trackCount));
     }
 
     public void setIsPlaying(boolean playing) {
@@ -321,13 +342,6 @@ import java.util.HashMap;
     public void setPlaybackService(AudioPlaybackService service) {
         this.playbackService = service;
 
-        // If we have saved state and service just connected, try to restore playback
-        // Use post to ensure state is fully restored first
-        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
-            if (service != null && hasSavedState()) {
-                restorePlaybackFromState();
-            }
-        }, 200);
     }
 
     public void setServiceBound(boolean bound) {
@@ -366,7 +380,8 @@ import java.util.HashMap;
 
         Integer trackIndex = currentTrackIndex.getValue();
         Long position = currentPosition.getValue();
-        int index = trackIndex != null ? trackIndex : 0;
+        int index = normalizeTrackIndex(trackIndex != null ? trackIndex : 0,
+                book.getAudioUrls().size());
         long pos = position != null ? position : 0;
         Boolean playing = isPlaying.getValue();
 
@@ -418,8 +433,10 @@ import java.util.HashMap;
 
         // Update ViewModel state
         currentAudiobook.postValue(audiobook);
+        trackIndex = normalizeTrackIndex(trackIndex, audioUrls.size());
         currentTrackIndex.postValue(trackIndex);
         currentPosition.postValue(position);
+        isPlaying.postValue(wasPlaying);
         isPlayerVisible.postValue(true);
 
         // Build track list
@@ -443,6 +460,13 @@ import java.util.HashMap;
                 playbackService.play();
             }
         }
+    }
+
+    private int normalizeTrackIndex(int index, int trackCount) {
+        if (trackCount <= 0) {
+            return 0;
+        }
+        return Math.max(0, Math.min(index, trackCount - 1));
     }
 
     @Override
