@@ -25,6 +25,7 @@ public class SearchViewModel extends ViewModel {
     private final MutableLiveData<Boolean> isLoadingMore = new MutableLiveData<>(false);
 
     private int currentPage = 1;
+    private long requestGeneration = 0;
 
     public SearchViewModel() {
         this.repository = new AudiobookRepository();
@@ -68,9 +69,11 @@ public class SearchViewModel extends ViewModel {
         }
 
         String trimmedQuery = query.trim();
+        long generation = ++requestGeneration;
         currentQuery.setValue(trimmedQuery);
         currentPage = 1;
         isLoading.setValue(true);
+        isLoadingMore.setValue(false);
         error.setValue(null);
         hasSearched.setValue(true);
         nextPageUrl.setValue(null);
@@ -78,6 +81,9 @@ public class SearchViewModel extends ViewModel {
         repository.searchAudiobooks(trimmedQuery, new AudiobookRepository.DataCallback<List<Audiobook>>() {
             @Override
             public void onSuccess(List<Audiobook> result) {
+                if (generation != requestGeneration) {
+                    return;
+                }
                 isLoading.postValue(false);
                 if (result.isEmpty()) {
                     error.postValue("No results found for \"" + trimmedQuery + "\"");
@@ -87,11 +93,14 @@ public class SearchViewModel extends ViewModel {
                     searchResults.postValue(result);
                 }
                 // After initial search, check for next page
-                checkForNextPage(trimmedQuery, 1);
+                checkForNextPage(trimmedQuery, 1, generation);
             }
 
             @Override
             public void onError(Exception e) {
+                if (generation != requestGeneration) {
+                    return;
+                }
                 isLoading.postValue(false);
                 error.postValue("Search failed: " + e.getMessage());
             }
@@ -103,15 +112,20 @@ public class SearchViewModel extends ViewModel {
      */
     public void loadMore() {
         String url = nextPageUrl.getValue();
-        if (url == null || url.isEmpty()) {
+        if (Boolean.TRUE.equals(isLoadingMore.getValue()) || url == null || url.isEmpty()) {
             return;
         }
 
+        String query = currentQuery.getValue();
+        long generation = requestGeneration;
         isLoadingMore.setValue(true);
 
         repository.getSearchResultsFromUrl(url, new AudiobookRepository.DataCallback<List<Audiobook>>() {
             @Override
             public void onSuccess(List<Audiobook> result) {
+                if (generation != requestGeneration || !url.equals(nextPageUrl.getValue())) {
+                    return;
+                }
                 isLoadingMore.postValue(false);
 
                 // Append new results to existing list
@@ -125,11 +139,14 @@ public class SearchViewModel extends ViewModel {
                 searchResults.postValue(updatedResults);
 
                 // Check for more pages
-                checkForNextPage(currentQuery.getValue(), currentPage + 1);
+                checkForNextPage(query, currentPage + 1, generation);
             }
 
             @Override
             public void onError(Exception e) {
+                if (generation != requestGeneration) {
+                    return;
+                }
                 isLoadingMore.postValue(false);
                 error.postValue("Failed to load more results: " + e.getMessage());
             }
@@ -139,7 +156,7 @@ public class SearchViewModel extends ViewModel {
     /**
      * Check if there are more pages available
      */
-    private void checkForNextPage(String query, int page) {
+    private void checkForNextPage(String query, int page, long generation) {
         if (query == null || query.isEmpty()) {
             return;
         }
@@ -149,13 +166,17 @@ public class SearchViewModel extends ViewModel {
         repository.getNextPageUrl(query, page, new AudiobookRepository.DataCallback<String>() {
             @Override
             public void onSuccess(String result) {
-                nextPageUrl.postValue(result);
+                if (generation == requestGeneration && query.equals(currentQuery.getValue())) {
+                    nextPageUrl.postValue(result);
+                }
             }
 
             @Override
             public void onError(Exception e) {
                 // No more pages available
-                nextPageUrl.postValue(null);
+                if (generation == requestGeneration && query.equals(currentQuery.getValue())) {
+                    nextPageUrl.postValue(null);
+                }
             }
         });
     }
@@ -164,6 +185,7 @@ public class SearchViewModel extends ViewModel {
      * Clear the current search results
      */
     public void clearResults() {
+        requestGeneration++;
         searchResults.setValue(null);
         error.setValue(null);
         hasSearched.setValue(false);
