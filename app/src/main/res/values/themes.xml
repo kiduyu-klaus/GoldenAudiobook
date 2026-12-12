@@ -17,7 +17,7 @@
         <item name="android:navigationBarColor">@color/surface</item>
     </style>
 
-    <style name="Theme.GoldenAudiobook.NoActionBar">
+    <style name="Theme.GoldenAudiobook.NoActionBar" parent="Theme.GoldenAudiobook">
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
     </style>
