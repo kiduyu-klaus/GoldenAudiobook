@@ -91,7 +91,8 @@ public class LibraryFragment extends Fragment implements AudiobookAdapter.OnAudi
             ContentValues values = new ContentValues();
             values.put(MediaStore.Downloads.DISPLAY_NAME, fileName);
             values.put(MediaStore.Downloads.MIME_TYPE, "application/json");
-            values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+            values.put(MediaStore.Downloads.RELATIVE_PATH,
+                    Environment.DIRECTORY_DOWNLOADS + "/kiduyu-audiobook/backups");
             Uri uri = requireContext().getContentResolver()
                     .insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
             if (uri != null) {
