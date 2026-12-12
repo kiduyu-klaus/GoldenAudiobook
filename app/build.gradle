@@ -2,6 +2,19 @@ plugins {
     id 'com.android.application'
 }
 
+// Optional release signing. Populate keystore.properties (git-ignored) or export
+// these as environment variables to sign the release build with your own key.
+def keystorePropertiesFile = rootProject.file("keystore.properties")
+def keystoreProperties = new Properties()
+if (keystorePropertiesFile.exists()) {
+    keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
+} else if (System.getenv("ANDROID_KEYSTORE_FILE")) {
+    keystoreProperties['storeFile'] = System.getenv("ANDROID_KEYSTORE_FILE")
+    keystoreProperties['storePassword'] = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+    keystoreProperties['keyAlias'] = System.getenv("ANDROID_KEY_ALIAS")
+    keystoreProperties['keyPassword'] = System.getenv("ANDROID_KEY_PASSWORD")
+}
+
 android {
     namespace 'com.example.goldenaudiobook'
     compileSdk 34
@@ -15,8 +28,22 @@ android {
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        if (keystoreProperties.containsKey('storeFile')) {
+            release {
+                storeFile rootProject.file(keystoreProperties['storeFile'])
+                storePassword keystoreProperties['storePassword']
+                keyAlias keystoreProperties['keyAlias']
+                keyPassword keystoreProperties['keyPassword']
+            }
+        }
+    }
+
     buildTypes {
         release {
+            if (keystoreProperties.containsKey('storeFile')) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
