@@ -3,10 +3,14 @@ package com.example.goldenaudiobook.ui;
 import static com.example.goldenaudiobook.util.Utils.getDialogPowerMenu;
 
 import android.Manifest;
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.PowerManager;
+import android.provider.Settings;
 import android.util.Log;
 import android.view.Menu;
 import android.view.MenuItem;
@@ -40,6 +44,8 @@ import com.skydoves.powermenu.PowerMenu;
  */
 @UnstableApi public class MainActivity extends AppCompatActivity implements NavigationView.OnNavigationItemSelectedListener {
     private static final String TAG = "MainActivity";
+    private static final int REQUEST_POST_NOTIFICATIONS = 1001;
+    private static final String BATTERY_PROMPT_SHOWN = "battery_optimization_prompt_shown";
     private ActivityMainBinding binding;
     private AppBarConfiguration appBarConfiguration;
     private NavController navController;
@@ -68,7 +74,46 @@ import com.skydoves.powermenu.PowerMenu;
                 != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(
                     new String[]{Manifest.permission.POST_NOTIFICATIONS},
-                    1001);
+                    REQUEST_POST_NOTIFICATIONS);
+        } else {
+            requestBatteryOptimizationExemptionIfNeeded();
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions,
+                                           @NonNull int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQUEST_POST_NOTIFICATIONS) {
+            requestBatteryOptimizationExemptionIfNeeded();
+        }
+    }
+
+    /**
+     * Ask Android to allow uninterrupted audiobook playback when the device is idle.
+     * The system owns the confirmation UI; the prompt is shown only once per install.
+     */
+    private void requestBatteryOptimizationExemptionIfNeeded() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return;
+
+        PowerManager powerManager = (PowerManager) getSystemService(POWER_SERVICE);
+        if (powerManager == null || powerManager.isIgnoringBatteryOptimizations(getPackageName())
+                || getPreferences(MODE_PRIVATE).getBoolean(BATTERY_PROMPT_SHOWN, false)) {
+            return;
+        }
+
+        getPreferences(MODE_PRIVATE).edit()
+                .putBoolean(BATTERY_PROMPT_SHOWN, true)
+                .apply();
+
+        try {
+            Intent intent = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
+                    .setData(Uri.parse("package:" + getPackageName()));
+            startActivity(intent);
+        } catch (ActivityNotFoundException exception) {
+            Log.w(TAG, "Battery optimization settings are unavailable on this device", exception);
+        } catch (SecurityException exception) {
+            Log.w(TAG, "Battery optimization exemption request was denied by the system", exception);
         }
     }
     /**
