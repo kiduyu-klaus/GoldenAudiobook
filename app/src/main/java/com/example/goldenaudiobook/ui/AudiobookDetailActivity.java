@@ -5,7 +5,9 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.ServiceConnection;
 import android.os.Bundle;
+import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
@@ -15,7 +17,11 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 import androidx.lifecycle.ViewModelProvider;
+import androidx.media3.common.MediaItem;
+import androidx.media3.common.PlaybackException;
+import androidx.media3.common.Player;
 import androidx.media3.common.util.UnstableApi;
+import androidx.media3.exoplayer.ExoPlayer;
 
 import com.bumptech.glide.Glide;
 import com.example.goldenaudiobook.R;
@@ -28,12 +34,14 @@ import com.google.android.material.chip.Chip;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /** Displays audiobook metadata and a single Play/Pause entry point for playback. */
 @UnstableApi
 public class AudiobookDetailActivity extends AppCompatActivity {
 
     private static final String TAG = "AudiobookDetailActivity";
+    private static final long DURATION_PROBE_TIMEOUT_MS = 15_000L;
 
     private ActivityAudiobookDetailBinding binding;
     private AudiobookDetailViewModel viewModel;
@@ -43,6 +51,29 @@ public class AudiobookDetailActivity extends AppCompatActivity {
     private boolean autoPlayFirstTrack;
     private boolean destroyed;
     private AudioPlaybackService.PlaybackStateListener playbackStateListener;
+    private ExoPlayer durationProbePlayer;
+    private final Handler durationProbeHandler = new Handler(Looper.getMainLooper());
+    private final List<String> durationProbeUrls = new ArrayList<>();
+    private int durationProbeIndex;
+    private long totalDurationMillis;
+    private boolean durationProbeAwaitingResult;
+    private boolean durationProbeFinished;
+    private String durationProbeBookUrl;
+    private final Runnable durationProbeTimeout = () -> finishCurrentDurationProbe(0L);
+    private final Player.Listener durationProbeListener = new Player.Listener() {
+        @Override
+        public void onPlaybackStateChanged(int playbackState) {
+            if (playbackState == Player.STATE_READY && durationProbePlayer != null) {
+                finishCurrentDurationProbe(durationProbePlayer.getDuration());
+            }
+        }
+
+        @Override
+        public void onPlayerError(PlaybackException error) {
+            Log.w(TAG, "Unable to read a chapter duration", error);
+            finishCurrentDurationProbe(0L);
+        }
+    };
 
     private final ServiceConnection serviceConnection = new ServiceConnection() {
         @Override
@@ -243,7 +274,125 @@ public class AudiobookDetailActivity extends AppCompatActivity {
                 .placeholder(R.drawable.placeholder_book)
                 .error(R.drawable.placeholder_book)
                 .into(binding.bookCover);
+        startTotalDurationProbe(audiobook);
         updatePlayButtonLabel(audiobook);
+    }
+
+    private void startTotalDurationProbe(Audiobook audiobook) {
+        if (audiobook == null || binding == null) return;
+        String audiobookUrl = audiobook.getUrl();
+        if (audiobookUrl != null && audiobookUrl.equals(durationProbeBookUrl)
+                && (durationProbePlayer != null || durationProbeFinished)) {
+            return;
+        }
+
+        cancelDurationProbe();
+        durationProbeBookUrl = audiobookUrl;
+        List<String> audioUrls = audiobook.getAudioUrls();
+        if (audioUrls == null || audioUrls.isEmpty()) {
+            durationProbeFinished = true;
+            binding.totalDurationRow.setVisibility(View.GONE);
+            return;
+        }
+
+        durationProbeUrls.addAll(audioUrls);
+        durationProbeIndex = 0;
+        totalDurationMillis = 0L;
+        durationProbeFinished = false;
+        binding.totalDurationRow.setVisibility(View.VISIBLE);
+        binding.totalDurationValue.setText("Calculating…");
+
+        durationProbePlayer = new ExoPlayer.Builder(getApplicationContext()).build();
+        durationProbePlayer.setPlayWhenReady(false);
+        durationProbePlayer.setVolume(0f);
+        durationProbePlayer.addListener(durationProbeListener);
+        probeNextChapterDuration();
+    }
+
+    private void probeNextChapterDuration() {
+        if (durationProbePlayer == null) return;
+        if (durationProbeIndex >= durationProbeUrls.size()) {
+            completeDurationProbe(true);
+            return;
+        }
+
+        String url = durationProbeUrls.get(durationProbeIndex);
+        if (url == null || url.trim().isEmpty()) {
+            completeDurationProbe(false);
+            return;
+        }
+
+        durationProbeAwaitingResult = true;
+        durationProbeHandler.removeCallbacks(durationProbeTimeout);
+        durationProbeHandler.postDelayed(durationProbeTimeout, DURATION_PROBE_TIMEOUT_MS);
+        try {
+            durationProbePlayer.setMediaItem(MediaItem.fromUri(url));
+            durationProbePlayer.prepare();
+        } catch (RuntimeException e) {
+            Log.w(TAG, "Unable to prepare chapter duration probe", e);
+            finishCurrentDurationProbe(0L);
+        }
+    }
+
+    private void finishCurrentDurationProbe(long chapterDurationMillis) {
+        if (!durationProbeAwaitingResult || durationProbePlayer == null) return;
+        durationProbeAwaitingResult = false;
+        durationProbeHandler.removeCallbacks(durationProbeTimeout);
+
+        if (chapterDurationMillis <= 0L) {
+            completeDurationProbe(false);
+            return;
+        }
+
+        totalDurationMillis += chapterDurationMillis;
+        durationProbeIndex++;
+        if (durationProbeIndex >= durationProbeUrls.size()) {
+            completeDurationProbe(true);
+            return;
+        }
+
+        durationProbePlayer.stop();
+        durationProbePlayer.clearMediaItems();
+        probeNextChapterDuration();
+    }
+
+    private void completeDurationProbe(boolean success) {
+        durationProbeAwaitingResult = false;
+        durationProbeFinished = true;
+        durationProbeHandler.removeCallbacks(durationProbeTimeout);
+        if (durationProbePlayer != null) {
+            durationProbePlayer.removeListener(durationProbeListener);
+            durationProbePlayer.release();
+            durationProbePlayer = null;
+        }
+        durationProbeUrls.clear();
+
+        if (binding == null || destroyed) return;
+        binding.totalDurationRow.setVisibility(View.VISIBLE);
+        binding.totalDurationValue.setText(success
+                ? formatTotalDuration(totalDurationMillis)
+                : "Unavailable");
+    }
+
+    private void cancelDurationProbe() {
+        durationProbeHandler.removeCallbacks(durationProbeTimeout);
+        durationProbeAwaitingResult = false;
+        durationProbeUrls.clear();
+        if (durationProbePlayer != null) {
+            durationProbePlayer.removeListener(durationProbeListener);
+            durationProbePlayer.release();
+            durationProbePlayer = null;
+        }
+    }
+
+    private String formatTotalDuration(long durationMillis) {
+        long totalMinutes = Math.round(durationMillis / 60_000.0d);
+        long hours = totalMinutes / 60L;
+        long minutes = totalMinutes % 60L;
+        if (hours > 0L) {
+            return String.format(Locale.getDefault(), "%dh %02dm", hours, minutes);
+        }
+        return totalMinutes + " min";
     }
 
     private void setupAuthorButton(Audiobook audiobook) {
@@ -364,6 +513,7 @@ public class AudiobookDetailActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         destroyed = true;
+        cancelDurationProbe();
         if (serviceBound) {
             if (playbackService != null && playbackStateListener != null) {
                 playbackService.removePlaybackStateListener(playbackStateListener);
