@@ -34,6 +34,8 @@ import com.example.goldenaudiobook.model.AudioTrack;
 import com.example.goldenaudiobook.service.AudioPlaybackService;
 import com.example.goldenaudiobook.viewmodel.FloatingPlayerViewModel;
 
+import java.util.List;
+
 /**
  * Floating Player Fragment - visible across all activities/fragments
  * Shows mini player at bottom, expands to full player with playlist
