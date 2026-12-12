@@ -2,7 +2,9 @@ package com.example.goldenaudiobook.ui;
 
 import static com.example.goldenaudiobook.util.Utils.getDialogPowerMenu;
 
+import android.Manifest;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
@@ -28,7 +30,6 @@ import androidx.navigation.ui.NavigationUI;
 import com.example.goldenaudiobook.R;
 import com.example.goldenaudiobook.databinding.ActivityMainBinding;
 import com.example.goldenaudiobook.service.AudioPlaybackService;
-import com.example.goldenaudiobook.util.Utils;
 import com.example.goldenaudiobook.viewmodel.FloatingPlayerViewModel;
 import com.google.android.material.navigation.NavigationView;
 import com.skydoves.powermenu.PowerMenu;
@@ -57,12 +58,16 @@ import com.skydoves.powermenu.PowerMenu;
         setupFloatingPlayer();
         initializeDialogMenu();
 
-        // Check if notifications are enabled
-        if (Utils.areNotificationsEnabled(this)) {
-            // Notifications are enabled
-        } else {
-            // Show dialog or alert to enable notifications
-            Utils.openNotificationSettings(this);
+        requestNotificationPermissionIfNeeded();
+    }
+
+    private void requestNotificationPermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(
+                    new String[]{Manifest.permission.POST_NOTIFICATIONS},
+                    1001);
         }
     }
     /**
