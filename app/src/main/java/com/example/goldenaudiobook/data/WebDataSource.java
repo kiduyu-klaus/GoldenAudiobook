@@ -120,6 +120,8 @@ public class WebDataSource {
      * Parse pagination info from random/home page
      */
     private void parseRandomPagination(Document doc) {
+        nextPageUrl = null;
+        previousPageUrl = null;
         try {
             // Parse total pages from pagination element
             Element paginationElement = doc.selectFirst(".pt-cv-pagination.pt-cv-ajax.pagination");
@@ -158,13 +160,8 @@ public class WebDataSource {
                     // Try next page link
 
                     String nextPageUrl1 = BASE_URL+"?_page="+(currentPage+1);
-                    if(!nextPageUrl1.isEmpty()&&nextPageUrl1 != null){
+                    if (currentPage < totalPages) {
                         Log.i(TAG, "next: "+nextPageUrl);
-                        this.nextPageUrl = nextPageUrl1;
-
-                        nextPageUrl = nextPageUrl1;
-                    }
-                    else{
                         this.nextPageUrl = nextPageUrl1;
                         nextPageUrl = nextPageUrl1;
                     }
@@ -260,6 +257,7 @@ public class WebDataSource {
     public void getAudiobooksByCategoryPage(String categoryUrl, String pageUrl, Callback<List<Audiobook>> callback) {
         executor.execute(() -> {
             try {
+                this.nextPageUrl = null;
                 List<Audiobook> audiobooks = new ArrayList<>();
                 String url = pageUrl != null ? pageUrl : categoryUrl;
 
@@ -288,9 +286,7 @@ public class WebDataSource {
                 }
 
                 // Store the next page URL for this category
-                if (nextPageUrl != null) {
-                    this.nextPageUrl = nextPageUrl;
-                }
+                this.nextPageUrl = nextPageUrl;
 
                 mainHandler.post(() -> callback.onSuccess(audiobooks));
             } catch (IOException e) {
