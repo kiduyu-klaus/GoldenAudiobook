@@ -5,6 +5,7 @@ import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
@@ -102,12 +103,24 @@ public class AudioTrackAdapter extends ListAdapter<AudioTrack, AudioTrackAdapter
         void bind(AudioTrack track, boolean isSelected) {
             binding.trackNumber.setText(String.valueOf(track.getTrackNumber()));
             binding.trackTitle.setText(track.getDisplayTitle());
+            if (track.getDuration() > 0) {
+                long totalSeconds = track.getDuration() / 1000;
+                binding.trackDuration.setText(String.format(java.util.Locale.getDefault(), "%d:%02d",
+                        totalSeconds / 60, totalSeconds % 60));
+                binding.trackDuration.setVisibility(View.VISIBLE);
+            } else {
+                binding.trackDuration.setVisibility(View.GONE);
+            }
 
             // Highlight selected track
             if (isSelected) {
                 binding.getRoot().setBackgroundResource(R.drawable.bg_selected_track);
+                binding.trackNumber.setBackgroundResource(R.drawable.bg_chapter_number_selected);
+                binding.trackNumber.setTextColor(ContextCompat.getColor(itemView.getContext(), R.color.on_secondary));
             } else {
                 binding.getRoot().setBackgroundResource(R.drawable.bg_track_item);
+                binding.trackNumber.setBackgroundResource(R.drawable.bg_track_number);
+                binding.trackNumber.setTextColor(ContextCompat.getColor(itemView.getContext(), R.color.text_primary));
             }
 
             binding.getRoot().setOnClickListener(v -> {

@@ -27,6 +27,14 @@
     <color name="category_pink">#F7D9DF</color>
     <color name="category_icon_surface">#FFF8EC</color>
     <color name="bottom_nav_surface">#F5ECDD</color>
+    <color name="detail_card_background">#F4ECD9</color>
+    <color name="detail_button_secondary">#FFE1A3</color>
+    <color name="detail_player_background">#38291E</color>
+    <color name="detail_player_control">#574432</color>
+    <color name="detail_player_accent">#EBD69F</color>
+    <color name="detail_player_stroke">#806B53</color>
+    <color name="detail_chip_background">#FFF9F3</color>
+    <color name="detail_chip_stroke">#D8D0C5</color>
     <color name="primaryLightColorGrey">#ffffff</color>
 
     <color name="splash_background">#0D0D0D</color>

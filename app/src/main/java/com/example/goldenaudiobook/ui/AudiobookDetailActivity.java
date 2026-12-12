@@ -2,6 +2,7 @@ package com.example.goldenaudiobook.ui;
 
 import android.content.ComponentName;
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.content.Intent;
 import android.content.ServiceConnection;
 import android.net.Uri;
@@ -10,7 +11,9 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.util.Log;
+import android.view.Gravity;
 import android.view.View;
+import android.widget.LinearLayout;
 import android.widget.SeekBar;
 import android.widget.Toast;
 
@@ -29,6 +32,7 @@ import com.example.goldenaudiobook.model.AudioTrack;
 import com.example.goldenaudiobook.service.AudioPlaybackService;
 import com.example.goldenaudiobook.viewmodel.AudiobookDetailViewModel;
 import com.example.goldenaudiobook.viewmodel.FloatingPlayerViewModel;
+import com.google.android.material.chip.Chip;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -223,16 +227,29 @@ import java.util.List;
     }
 
     private void setupToolbar() {
-        setSupportActionBar(binding.toolbar);
-        if (getSupportActionBar() != null) {
-            getSupportActionBar().setDisplayHomeAsUpEnabled(true);
-            getSupportActionBar().setDisplayShowHomeEnabled(true);
-        }
         getWindow().setNavigationBarColor(
-                ContextCompat.getColor(this, R.color.primary)
+                ContextCompat.getColor(this, R.color.background)
         );
 
-        binding.toolbar.setNavigationOnClickListener(v -> onBackPressed());
+        binding.btnBack.setOnClickListener(v -> finish());
+        binding.btnBookmark.setOnClickListener(v -> {
+            boolean saved = !v.isSelected();
+            v.setSelected(saved);
+            binding.btnBookmark.setImageResource(saved
+                    ? R.drawable.ic_bookmark_filled : R.drawable.ic_bookmark);
+            binding.btnBookmark.setContentDescription(saved ? "Remove saved audiobook" : "Save audiobook");
+        });
+        binding.btnHeaderPlay.setOnClickListener(v -> togglePlayPause());
+        binding.readMoreButton.setOnClickListener(v -> {
+            boolean expanded = binding.bookDescription.getMaxLines() <= 4;
+            binding.bookDescription.setMaxLines(expanded ? Integer.MAX_VALUE : 4);
+            binding.readMoreButton.setText(expanded ? "Read less" : "Read more");
+        });
+        binding.hideChaptersButton.setOnClickListener(v -> {
+            boolean hide = binding.trackList.getVisibility() == View.VISIBLE;
+            binding.trackList.setVisibility(hide ? View.GONE : View.VISIBLE);
+            binding.hideChaptersButton.setText(hide ? "Show chapters" : "Hide chapters");
+        });
     }
 
     private void setupRecyclerView() {
@@ -319,10 +336,19 @@ import java.util.List;
             }
         });
 
-        // Replay button
+        // Skip backward ten seconds
         binding.replayButton.setOnClickListener(v -> {
             if (serviceBound && playbackService != null) {
-                playbackService.seekTo(0);
+                playbackService.seekTo(Math.max(0L, playbackService.getCurrentPosition() - 10_000L));
+            }
+        });
+
+        // Skip forward thirty seconds
+        binding.forwardButton.setOnClickListener(v -> {
+            if (serviceBound && playbackService != null) {
+                long duration = playbackService.getDuration();
+                long target = playbackService.getCurrentPosition() + 30_000L;
+                playbackService.seekTo(duration > 0 ? Math.min(duration, target) : target);
             }
         });
     }
@@ -421,9 +447,6 @@ import java.util.List;
     private void displayAudiobookInfo(Audiobook audiobook) {
         // Set title
         String title = audiobook.getDisplayTitle();
-        if (getSupportActionBar() != null) {
-            getSupportActionBar().setTitle(title);
-        }
         binding.bookTitle.setText(title);
 
         // Set author
@@ -431,20 +454,15 @@ import java.util.List;
         binding.bookAuthor.setText(author);
         // Setup "All books by author" button
         setupAuthorButton(audiobook);
-        // Set categories
-        List<String> categories = audiobook.getCategories();
-        if (categories != null && !categories.isEmpty()) {
-            String categoryText = String.join(" • ", categories);
-            binding.bookCategories.setText(categoryText);
-            binding.bookCategories.setVisibility(View.VISIBLE);
-        } else {
-            binding.bookCategories.setVisibility(View.GONE);
-        }
+        populateCategoryChips(audiobook.getCategories());
 
         // Set description
         String description = audiobook.getDescription();
         if (description != null && !description.isEmpty()) {
             binding.bookDescription.setText(description);
+            binding.bookDescription.setMaxLines(4);
+            binding.readMoreButton.setText("Read more");
+            binding.readMoreButton.setVisibility(description.length() > 140 ? View.VISIBLE : View.GONE);
             binding.descriptionCard.setVisibility(View.VISIBLE);
         } else {
             binding.descriptionCard.setVisibility(View.GONE);
@@ -454,9 +472,11 @@ import java.util.List;
         String date = audiobook.getPublishedDate();
         if (date != null && !date.isEmpty()) {
             binding.bookDate.setText(date);
+            binding.dateLabel.setVisibility(View.VISIBLE);
             binding.bookDate.setVisibility(View.VISIBLE);
         } else {
             binding.dateLabel.setVisibility(View.GONE);
+            binding.bookDate.setVisibility(View.GONE);
         }
 
         // Load image
@@ -468,6 +488,59 @@ import java.util.List;
                     .error(R.drawable.placeholder_book)
                     .into(binding.bookCover);
         }
+    }
+
+    private void populateCategoryChips(List<String> categories) {
+        binding.bookCategories.removeAllViews();
+        if (categories == null || categories.isEmpty()) {
+            binding.bookCategories.setVisibility(View.GONE);
+            return;
+        }
+
+        ColorStateList chipBackground = ColorStateList.valueOf(
+                ContextCompat.getColor(this, R.color.detail_chip_background));
+        ColorStateList chipStroke = ColorStateList.valueOf(
+                ContextCompat.getColor(this, R.color.detail_chip_stroke));
+        float density = getResources().getDisplayMetrics().density;
+        List<String> validCategories = new ArrayList<>();
+        for (String category : categories) {
+            if (category == null || category.trim().isEmpty()) continue;
+            validCategories.add(category.trim());
+        }
+
+        final int chipsPerRow = 3;
+        for (int start = 0; start < validCategories.size(); start += chipsPerRow) {
+            LinearLayout chipRow = new LinearLayout(this);
+            chipRow.setOrientation(LinearLayout.HORIZONTAL);
+            chipRow.setGravity(Gravity.CENTER);
+            LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            rowParams.topMargin = Math.round(2 * density);
+
+            int rowEnd = Math.min(start + chipsPerRow, validCategories.size());
+            for (int i = start; i < rowEnd; i++) {
+                String category = validCategories.get(i);
+                Chip chip = new Chip(this);
+                chip.setText(category);
+                chip.setTextSize(13);
+                chip.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
+                chip.setChipBackgroundColor(chipBackground);
+                chip.setChipStrokeColor(chipStroke);
+                chip.setChipStrokeWidth(density);
+                chip.setChipCornerRadius(16 * density);
+                chip.setMinHeight(Math.round(36 * density));
+                chip.setCheckable(false);
+                chip.setClickable(false);
+                chip.setFocusable(false);
+                LinearLayout.LayoutParams chipParams = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                chipParams.setMargins(Math.round(3 * density), 0, Math.round(3 * density), 0);
+                chipRow.addView(chip, chipParams);
+            }
+            binding.bookCategories.addView(chipRow, rowParams);
+        }
+        binding.bookCategories.setVisibility(binding.bookCategories.getChildCount() > 0
+                ? View.VISIBLE : View.GONE);
     }
 
     private void setupTracks(Audiobook audiobook) {
@@ -482,14 +555,21 @@ import java.util.List;
                         : "Track " + (i + 1);
                 tracks.add(new AudioTrack(i + 1, name, audioUrls.get(i)));
             }
-            trackAdapter.submitList(tracks);
-            binding.playerCard.setVisibility(View.VISIBLE);
-
-            // Show the player controls
+            Integer savedIndex = viewModel.getCurrentTrackIndex().getValue();
+            int selectedIndex = savedIndex != null && savedIndex >= 0 && savedIndex < tracks.size()
+                    ? savedIndex : 0;
+            binding.currentTrackTitle.setText(tracks.get(selectedIndex).getDisplayTitle());
+            binding.chaptersCount.setText(audioUrls.size() + (audioUrls.size() == 1 ? " chapter" : " chapters"));
+            binding.chaptersHeader.setVisibility(View.VISIBLE);
+            binding.trackList.setVisibility(View.VISIBLE);
+            binding.hideChaptersButton.setText("Hide chapters");
+            trackAdapter.submitList(tracks, () -> trackAdapter.setSelectedPosition(selectedIndex));
             binding.playerCard.setVisibility(View.VISIBLE);
             binding.seekBar.setVisibility(View.VISIBLE);
         } else {
             binding.playerCard.setVisibility(View.GONE);
+            binding.chaptersHeader.setVisibility(View.GONE);
+            binding.trackList.setVisibility(View.GONE);
         }
     }
 
@@ -526,8 +606,12 @@ import java.util.List;
     private void updatePlayPauseButton(boolean isPlaying) {
         if (isPlaying) {
             binding.playPauseButton.setImageResource(R.drawable.ic_pause);
+            binding.btnHeaderPlay.setText("Pause");
+            binding.btnHeaderPlay.setIconResource(R.drawable.ic_pause);
         } else {
             binding.playPauseButton.setImageResource(R.drawable.ic_play);
+            binding.btnHeaderPlay.setText("Play");
+            binding.btnHeaderPlay.setIconResource(R.drawable.ic_play);
         }
     }
 
@@ -551,6 +635,12 @@ import java.util.List;
 
             // Update play/pause button
             updatePlayPauseButton(playbackService.isPlaying());
+
+            Integer currentIndex = viewModel.getCurrentTrackIndex().getValue();
+            List<AudioTrack> tracks = trackAdapter.getCurrentList();
+            if (currentIndex != null && currentIndex >= 0 && currentIndex < tracks.size()) {
+                binding.currentTrackTitle.setText(tracks.get(currentIndex).getDisplayTitle());
+            }
         }
     }
 
