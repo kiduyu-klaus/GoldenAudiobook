@@ -74,12 +74,15 @@ public class AudioTrackAdapter extends ListAdapter<AudioTrack, AudioTrackAdapter
     }
 
     public void setSelectedPosition(int position) {
+        if (position < 0 || position >= getItemCount()) {
+            return;
+        }
         int oldPosition = selectedPosition;
         selectedPosition = position;
-        if (oldPosition != -1) {
+        if (oldPosition != -1 && oldPosition < getItemCount()) {
             notifyItemChanged(oldPosition);
         }
-        if (position != -1) {
+        if (position != oldPosition) {
             notifyItemChanged(position);
         }
     }
@@ -109,6 +112,9 @@ public class AudioTrackAdapter extends ListAdapter<AudioTrack, AudioTrackAdapter
 
             binding.getRoot().setOnClickListener(v -> {
                 int position = getAdapterPosition();
+                if (position == RecyclerView.NO_POSITION) {
+                    return;
+                }
                 if (listener != null) {
                     listener.onTrackClick(track, position);
                     setSelectedPosition(position);

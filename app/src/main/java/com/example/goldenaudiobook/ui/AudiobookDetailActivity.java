@@ -264,17 +264,19 @@ import java.util.List;
 
         // Previous button
         binding.previousButton.setOnClickListener(v -> {
-            viewModel.playPreviousTrack();
             if (serviceBound && playbackService != null) {
                 playbackService.playPreviousTrack();
+            } else {
+                viewModel.playPreviousTrack();
             }
         });
 
         // Next button
         binding.nextButton.setOnClickListener(v -> {
-            viewModel.playNextTrack();
             if (serviceBound && playbackService != null) {
                 playbackService.playNextTrack();
+            } else {
+                viewModel.playNextTrack();
             }
         });
 
