@@ -1,5 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <style name="GoldenAudiobookActiveIndicator">
+        <item name="android:width">64dp</item>
+        <item name="android:height">34dp</item>
+        <item name="android:color">@color/category_yellow</item>
+        <item name="marginHorizontal">8dp</item>
+        <item name="shapeAppearance">@style/GoldenAudiobookActiveIndicatorShape</item>
+    </style>
+    <style name="GoldenAudiobookActiveIndicatorShape">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">17dp</item>
+    </style>
     <style name="HomeFilterChip" parent="Widget.Material3.Chip.Filter">
         <item name="chipBackgroundColor">@color/home_filter_background</item>
         <item name="chipStrokeColor">@color/home_filter_stroke</item>

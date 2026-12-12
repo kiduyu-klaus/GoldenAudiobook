@@ -68,7 +68,7 @@
                 android:layout_height="wrap_content"
                 android:background="@color/bottom_nav_surface"
                 app:elevation="0dp"
-                app:itemActiveIndicatorEnabled="true"
+                app:itemActiveIndicatorStyle="@style/GoldenAudiobookActiveIndicator"
                 app:itemIconTint="@color/bottom_navigation_tint"
                 app:itemTextColor="@color/bottom_navigation_tint"
                 app:labelVisibilityMode="labeled"
