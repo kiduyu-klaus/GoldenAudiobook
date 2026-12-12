@@ -3,7 +3,7 @@ package com.example.goldenaudiobook.model;
 import java.io.Serializable;
 
 /**
- * Category model class representing a category scraped from goldenaudiobook.net
+ * Category model class representing a category scraped from goldenaudiobooks.com
  */
 public class Category implements Serializable {
     private String id;

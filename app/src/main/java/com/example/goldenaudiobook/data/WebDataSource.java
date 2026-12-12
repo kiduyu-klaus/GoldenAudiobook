@@ -22,11 +22,11 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Data source for scraping content from goldenaudiobook.net using JSoup
+ * Data source for scraping content from goldenaudiobooks.com using JSoup
  */
 public class WebDataSource {
     private static final String TAG = "WebDataSource";
-    private static final String BASE_URL = "https://goldenaudiobook.net/";
+    private static final String BASE_URL = "https://goldenaudiobooks.com/";
     private static final int TIMEOUT = 30000;
 
     // Pagination state
@@ -132,10 +132,19 @@ public class WebDataSource {
                 }
 
                 Element currentPageElement =
-                        paginationElement.selectFirst("li.cv-pageitem-number.active a");
+                        paginationElement.selectFirst("li.cv-pageitem-number.active a, li.active a");
 
                 if (currentPageElement != null) {
-                    currentPage = Integer.parseInt(currentPageElement.text());
+                    currentPage = Integer.parseInt(currentPageElement.text().trim());
+                } else {
+                    String currentPageAttr = paginationElement.attr("data-currentpage");
+                    try {
+                        if (!currentPageAttr.isEmpty()) {
+                            currentPage = Integer.parseInt(currentPageAttr);
+                        }
+                    } catch (NumberFormatException e) {
+                        Log.w(TAG, "Could not parse data-currentpage: " + currentPageAttr);
+                    }
                 }
 
                 Log.i(TAG, "Current page: " + currentPage);
@@ -405,14 +414,21 @@ public class WebDataSource {
             }
 
             if (titleElement != null) {
-                String[] titleauthor = titleElement.text().trim().split("–");
-                String title = titleauthor[1].trim();
-                String author = titleauthor[0].trim();
+                String rawTitle = titleElement.text().trim();
+                int dashIndex = rawTitle.indexOf('–');
+                String title = rawTitle;
+                String author = "";
+                if (dashIndex > 0) {
+                    author = rawTitle.substring(0, dashIndex).trim();
+                    title = rawTitle.substring(dashIndex + 1).trim();
+                }
 
                 audiobook.setTitle(title.replace("Audiobook","").trim());
                 String url = titleElement.attr("href");
                 audiobook.setUrl(url);
-                audiobook.setAuthor(author.trim());
+                if (!author.isEmpty()) {
+                    audiobook.setAuthor(author);
+                }
                 Log.d(TAG, "Author page result title: " + title);
             }
 
@@ -642,14 +658,16 @@ public class WebDataSource {
                 // Parse title
                 Element titleElement = doc.selectFirst("h1.title-page, h1.entry-title, .post-single h1");
                 if (titleElement != null) {
-                    //Chris Wooding – The Ember Blade Audiobook
+                    // Usually "Author – Title Audiobook", but some pages have no author prefix.
                     Log.i(TAG, "getAudiobookDetails: "+titleElement.text().trim());
-                    String[] titleauthor = titleElement.text().trim().split("–");
-                    String title = titleauthor[1].trim();
-                    String author = titleauthor[0].trim();
-
-                    audiobook.setTitle(title.replace("Audiobook","").trim());
-                    audiobook.setAuthor(author.trim());
+                    String rawTitle = titleElement.text().trim();
+                    int dashIndex = rawTitle.indexOf('–');
+                    if (dashIndex > 0) {
+                        audiobook.setAuthor(rawTitle.substring(0, dashIndex).trim());
+                        audiobook.setTitle(rawTitle.substring(dashIndex + 1).replace("Audiobook", "").trim());
+                    } else {
+                        audiobook.setTitle(rawTitle.replace("Audiobook", "").trim());
+                    }
                 }
 
                 // Parse image
@@ -722,15 +740,25 @@ public class WebDataSource {
 //                    audiobook.setAuthor(authorElement.text().trim());
 //                }
 
-                // Parse author URL from tags
-                Elements authorUrlElements = doc.select(".tags-links a");
-                if (!authorUrlElements.isEmpty()) {
-                    Element lastAuthorElement = authorUrlElements.last();
-                    String authorUrl = lastAuthorElement.attr("href");
-                    String authorName = lastAuthorElement.text().trim();
+                // Parse author + author URL from the tags.
+                // The author is the first tag that points at an /Author/ archive page.
+                Element authorTag = doc.selectFirst(".tags-links a[href*='/Author/']");
+                if (authorTag == null) {
+                    Elements authorUrlElements = doc.select(".tags-links a");
+                    if (!authorUrlElements.isEmpty()) {
+                        authorTag = authorUrlElements.first();
+                    }
+                }
+                if (authorTag != null) {
+                    String authorUrl = authorTag.attr("href");
+                    String authorName = authorTag.text().trim();
                     Log.i(TAG, "authorUrlElement: " + authorName);
                     Log.i(TAG, "authorUrlElement: " + authorUrl);
                     audiobook.setAuthorUrl(authorUrl);
+                    // Only fill in the author if the page heading did not already give us one.
+                    if ((audiobook.getAuthor() == null || audiobook.getAuthor().isEmpty()) && !authorName.isEmpty()) {
+                        audiobook.setAuthor(authorName);
+                    }
                 }
 
                 // Parse date
@@ -802,7 +830,7 @@ public class WebDataSource {
             try {
                 List<Category> categories = new ArrayList<>();
 
-                Document doc = Jsoup.connect("https://goldenaudiobook.net/wp-content/uploads/2018/08/611")
+                Document doc = Jsoup.connect(BASE_URL)
                         .timeout(TIMEOUT)
                         .ignoreHttpErrors(true)
                         .userAgent("Mozilla/5.0 (Linux; Android 10; SM-G975F) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.101 Mobile Safari/537.36")
@@ -816,8 +844,9 @@ public class WebDataSource {
 
                 if (categoryItems.isEmpty()) {
                     Element firstWidget = doc.selectFirst("div.widget.widget_categories");
-                    categoryItems = firstWidget.select("ul > li.cat-item");
-
+                    if (firstWidget != null) {
+                        categoryItems = firstWidget.select("ul > li.cat-item");
+                    }
                 }
 
                 for (Element item : categoryItems) {
@@ -923,7 +952,7 @@ public class WebDataSource {
 
     /**
      * Search for audiobooks by query
-     * URL format: https://goldenaudiobook.net/?s=search+term
+     * URL format: https://goldenaudiobooks.com/?s=search+term
      */
     public void getSearchResultsAudiobooks(String searchQuery, Callback<List<Audiobook>> callback) {
         executor.execute(() -> {
@@ -1075,28 +1104,28 @@ public class WebDataSource {
         List<Category> categories = new ArrayList<>();
 
         String[][] defaultCategories = {
-                {"Action", "https://goldenaudiobook.net/category/action/"},
-                {"Adults", "https://goldenaudiobook.net/category/adults-audios/"},
-                {"Adventure", "https://goldenaudiobook.net/category/adventure/"},
-                {"Autobiography & Biographies", "https://goldenaudiobook.net/category/autobiography-biographies/"},
-                {"Bestsellers", "https://goldenaudiobook.net/category/bestsellers/"},
-                {"Business", "https://goldenaudiobook.net/category/business/"},
-                {"Children", "https://goldenaudiobook.net/category/children/"},
-                {"Classic", "https://goldenaudiobook.net/category/classic/"},
-                {"Crime", "https://goldenaudiobook.net/category/crime-audiobooks/"},
-                {"Fantasy", "https://goldenaudiobook.net/category/audio-fantasy/"},
-                {"Historical Fiction", "https://goldenaudiobook.net/category/historical-fiction/"},
-                {"History", "https://goldenaudiobook.net/category/history/"},
-                {"Horror", "https://goldenaudiobook.net/category/horror/"},
-                {"Humor", "https://goldenaudiobook.net/category/humors/"},
-                {"Mystery", "https://goldenaudiobook.net/category/mystery/"},
-                {"Romance", "https://goldenaudiobook.net/category/audiobooks-romance/"},
-                {"Sci-Fi", "https://goldenaudiobook.net/category/science-fiction-audiobooks/"},
-                {"Self-help", "https://goldenaudiobook.net/category/self-help/"},
-                {"Spiritual & Religious", "https://goldenaudiobook.net/category/spiritual-religious/"},
-                {"Teen & Young Adult", "https://goldenaudiobook.net/category/teen-and-young-adult/"},
-                {"Thriller", "https://goldenaudiobook.net/category/thriller/"},
-                {"Westerns", "https://goldenaudiobook.net/category/westerns/"}
+                {"Action", "https://goldenaudiobooks.com/category/action/"},
+                {"Adults", "https://goldenaudiobooks.com/category/adults-audios/"},
+                {"Adventure", "https://goldenaudiobooks.com/category/adventure/"},
+                {"Autobiography & Biographies", "https://goldenaudiobooks.com/category/autobiography-biographies/"},
+                {"Bestsellers", "https://goldenaudiobooks.com/category/bestsellers/"},
+                {"Business", "https://goldenaudiobooks.com/category/business/"},
+                {"Children", "https://goldenaudiobooks.com/category/children/"},
+                {"Classic", "https://goldenaudiobooks.com/category/classic/"},
+                {"Crime", "https://goldenaudiobooks.com/category/crime-audiobooks/"},
+                {"Fantasy", "https://goldenaudiobooks.com/category/audio-fantasy/"},
+                {"Historical Fiction", "https://goldenaudiobooks.com/category/historical-fiction/"},
+                {"History", "https://goldenaudiobooks.com/category/history/"},
+                {"Horror", "https://goldenaudiobooks.com/category/horror/"},
+                {"Humor", "https://goldenaudiobooks.com/category/humors/"},
+                {"Mystery", "https://goldenaudiobooks.com/category/mystery/"},
+                {"Romance", "https://goldenaudiobooks.com/category/audiobooks-romance/"},
+                {"Sci-Fi", "https://goldenaudiobooks.com/category/science-fiction-audiobooks/"},
+                {"Self-help", "https://goldenaudiobooks.com/category/self-help/"},
+                {"Spiritual & Religious", "https://goldenaudiobooks.com/category/spiritual-religious/"},
+                {"Teen & Young Adult", "https://goldenaudiobooks.com/category/teen-and-young-adult/"},
+                {"Thriller", "https://goldenaudiobooks.com/category/thriller/"},
+                {"Westerns", "https://goldenaudiobooks.com/category/westerns/"}
         };
 
         for (String[] cat : defaultCategories) {
@@ -1192,7 +1221,7 @@ public class WebDataSource {
 
     /**
      * Parse the next page URL from pagination element
-     * HTML structure: <div class="nav-previous"><a href="https://goldenaudiobook.net/page/2/?s=Lee+child&amp;id=28332">...
+     * HTML structure: <div class="nav-previous"><a href="https://goldenaudiobooks.com/page/2/?s=Lee+child&amp;id=28332">...
      */
     private String parseNextPageUrl(Document doc) {
         try {

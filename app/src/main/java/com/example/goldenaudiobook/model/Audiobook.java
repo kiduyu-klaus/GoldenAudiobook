@@ -5,7 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Audiobook model class representing an audiobook item scraped from goldenaudiobook.net
+ * Audiobook model class representing an audiobook item scraped from goldenaudiobooks.com
  */
 public class Audiobook implements Serializable {
     private String id;

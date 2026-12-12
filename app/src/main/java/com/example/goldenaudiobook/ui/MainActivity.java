@@ -206,21 +206,21 @@ import com.skydoves.powermenu.PowerMenu;
         } else if (itemId == R.id.nav_categories) {
             navController.navigate(R.id.categoriesFragment);
         } else if (itemId == R.id.nav_bestsellers) {
-            navigateToCategory("https://goldenaudiobook.net/category/bestsellers/", "Bestsellers");
+            navigateToCategory("https://goldenaudiobooks.com/category/bestsellers/", "Bestsellers");
         } else if (itemId == R.id.nav_action) {
-            navigateToCategory("https://goldenaudiobook.net/category/action/", "Action");
+            navigateToCategory("https://goldenaudiobooks.com/category/action/", "Action");
         } else if (itemId == R.id.nav_fantasy) {
-            navigateToCategory("https://goldenaudiobook.net/category/audio-fantasy/", "Fantasy");
+            navigateToCategory("https://goldenaudiobooks.com/category/audio-fantasy/", "Fantasy");
         } else if (itemId == R.id.nav_romance) {
-            navigateToCategory("https://goldenaudiobook.net/category/audiobooks-romance/", "Romance");
+            navigateToCategory("https://goldenaudiobooks.com/category/audiobooks-romance/", "Romance");
         } else if (itemId == R.id.nav_mystery) {
-            navigateToCategory("https://goldenaudiobook.net/category/mystery/", "Mystery");
+            navigateToCategory("https://goldenaudiobooks.com/category/mystery/", "Mystery");
         } else if (itemId == R.id.nav_thriller) {
-            navigateToCategory("https://goldenaudiobook.net/category/thriller/", "Thriller");
+            navigateToCategory("https://goldenaudiobooks.com/category/thriller/", "Thriller");
         } else if (itemId == R.id.nav_scifi) {
-            navigateToCategory("https://goldenaudiobook.net/category/science-fiction-audiobooks/", "Sci-Fi");
+            navigateToCategory("https://goldenaudiobooks.com/category/science-fiction-audiobooks/", "Sci-Fi");
         } else if (itemId == R.id.nav_classic) {
-            navigateToCategory("https://goldenaudiobook.net/category/classic/", "Classic");
+            navigateToCategory("https://goldenaudiobooks.com/category/classic/", "Classic");
         }
 
         binding.drawerLayout.closeDrawer(GravityCompat.START);
